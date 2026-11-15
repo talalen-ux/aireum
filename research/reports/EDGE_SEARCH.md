@@ -68,3 +68,29 @@ XRP, XTZ, ZEC). Equal-weight portfolio, rule applied per coin, 10 bp costs, comp
 * Per coin: drawdown was smaller on 21–22 of 22 coins for every rule; return was higher on 13–17 of 22; Sharpe was higher on only 11–14 of 22.
 * The rules beat hold in 5 of 9 calendar years. They win by losing far less in bear years (2018: −43% vs −80%; 2022: −35% vs −69%) and they lag in strong bull years (2020: +37% vs +176%).
 * Caveats: the coin list is today's survivors; 10 bp may understate costs on smaller coins; daily-close execution; three rules tested here.
+
+## Ten classic technical rules (200-day EMA, Bollinger, Gann, RSI, MACD, 2B)
+
+`python technical_rules.py`. Daily closes only, long or cash, 10 bp costs. Returns per year.
+BTC and ETH columns are the 2021 → May 2026 holdout; the basket is 22 other coins, 2018 → May 2026.
+
+| Rule | BTC | ETH | 22-coin basket | Beats holding on |
+|---|---|---|---|---|
+| Buy and hold | 19.5% | 21.8% | 8.5% | — |
+| T06 Gann: long above the 1×2 line | 25.0% | 40.7% | 15.8% | all three |
+| T02 Long above the 200-day EMA | 19.9% | 44.8% | 12.2% | all three (BTC barely) |
+| T04 Bollinger upper-band breakout | 2.0% | 26.4% | 39.2% | ETH, basket |
+| T09 MACD above signal | 14.9% | 15.2% | 39.4% | basket only |
+| T05 Bollinger squeeze breakout | −6.8% | −3.6% | 23.2% | basket only |
+| T08 RSI below 30, buy | 12.9% | −14.3% | 13.0% | basket only |
+| T01 Buy pullbacks to the 200-day EMA | 8.0% | 5.5% | 0.6% | none |
+| T07 Gann: buy pullbacks to the 1×2 line | 2.6% | 14.6% | 6.7% | none |
+| T03 Bollinger: buy the lower band | 3.6% | −0.1% | −3.7% | none |
+| T10 2B bottom, hold 10 days | −4.4% | −4.3% | 4.7% | none |
+
+* Every "buy the dip to a level" rule (EMA pullback, lower Bollinger Band, Gann pullback, 2B bottom) underperformed holding.
+  The "stay long while price is above the level" version of the same indicator did better in each case.
+* Buying the lower Bollinger Band won 69% of its trades on both BTC and ETH and still lost to holding: wins averaged about +1%, the worst trades were −24% and −30%.
+* Gann note: the first version used 1 ATR per day for the 1×1 and almost never traded, so the two Gann rules were re-specified
+  with the 1×1 drawn from the major swing low through the following swing high. That is one revision after seeing a result.
+* Drawdowns stayed large for the winners (−53% to −70% on BTC and ETH).
