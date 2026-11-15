@@ -25,3 +25,28 @@ and 0.76–1.02 on ETH. Lookbacks of 10–20 days failed on BTC. Maximum drawdow
 * Seven rules × two assets were tested; holdout p-values of 0.04–0.15 are suggestive, not proof.
 * The momentum benefit is concentrated in avoiding 2022. It badly lagged in 2024 (BTC +37% vs +114%).
 * Daily closes only; no intraday, funding or order-book data were available for this test.
+
+## Ten-strategy tournament (run in parallel)
+
+`python strategy_tournament.py` runs 20 backtests (10 rules × BTC, ETH) across 4 processes in about 3 seconds.
+Same protocol as above, plus a Holm correction for testing ten rules at once.
+
+Holdout 2021 → May 2026. Buy and hold: BTC 19.5%/yr, Sharpe 0.60, drawdown −77%; ETH 21.8%/yr, Sharpe 0.64, drawdown −79%.
+
+| Strategy | BTC %/yr | BTC Sharpe | BTC drawdown | ETH %/yr | ETH Sharpe | ETH drawdown |
+|---|---|---|---|---|---|---|
+| S01 momentum ensemble (30–120d) | 28.5 | 0.86 | −52% | 49.0 | 1.01 | −52% |
+| S02 momentum, 40% volatility target | 18.9 | 0.75 | −40% | 29.9 | 0.98 | −33% |
+| S03 Donchian 55/20 breakout | 22.6 | 0.79 | −32% | 32.7 | 0.85 | −44% |
+| S10 trend + rising volume | 18.8 | 0.69 | −41% | 12.9 | 0.50 | −77% |
+| S06 active-address growth | 16.5 | 0.58 | −65% | 24.0 | 0.67 | −60% |
+| S07 exchange supply falling | 15.3 | 0.57 | −48% | 17.6 | 0.57 | −71% |
+| S09 calm-volatility regime | 15.2 | 0.55 | −57% | 36.8 | 0.84 | −55% |
+| S04 50/200 golden cross | 13.3 | 0.50 | −56% | 23.8 | 0.66 | −62% |
+| S05 MVRV not overheated | 7.5 | 0.40 | −77% | 19.2 | 0.61 | −79% |
+| S08 buy 10% dips, hold 7 days | 7.5 | 0.38 | −40% | −8.8 | 0.06 | −71% |
+
+* The three trend-following rules (S01–S03) beat buy and hold on risk-adjusted return on both coins. Nothing else did so consistently.
+* After the Holm correction no rule is statistically significant (best adjusted p = 0.47). Unadjusted, the best are p = 0.05 on ETH and 0.08 on BTC.
+* On-chain rules (addresses, exchange supply, MVRV) and dip-buying added nothing out of sample.
+* This holdout has now been used for 17 rules in total; further tests on it carry less and less weight.

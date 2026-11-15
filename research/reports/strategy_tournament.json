@@ -1,0 +1,652 @@
+{
+  "wall_seconds": 2.9,
+  "cpu_seconds": 10.9,
+  "workers": 4,
+  "processes_used": 4,
+  "assets": {
+    "btc": [
+      {
+        "rule": "S01 momentum ensemble 30-120d",
+        "IS": {
+          "cagr": 1.1517250773556702,
+          "sharpe": 1.6549282799812086,
+          "max_dd": -0.6545147911897957,
+          "days": 2192,
+          "exposure": 0.6288777372262774,
+          "trades_per_yr": 7.623260720802919,
+          "bh_cagr": 1.129454678140144,
+          "bh_sharpe": 1.3902647160999986,
+          "bh_max_dd": -0.8378314303412508,
+          "p_timing": 0.036192761447710456
+        },
+        "OOS": {
+          "cagr": 0.2847318604294822,
+          "sharpe": 0.8592472539075067,
+          "max_dd": -0.5153509452856442,
+          "days": 1968,
+          "exposure": 0.5430640243902439,
+          "trades_per_yr": 8.44455030487805,
+          "bh_cagr": 0.19470082078620088,
+          "bh_sharpe": 0.5966890440494862,
+          "bh_max_dd": -0.7666881595920351,
+          "p_timing": 0.07598480303939212,
+          "p_holm": 0.7598480303939212
+        },
+        "asset": "btc",
+        "doc": "Average of 30/60/90/120-day momentum signals (fractional position 0..1).",
+        "pid": 178,
+        "secs": 0.56
+      },
+      {
+        "rule": "S02 momentum, 40% vol target",
+        "IS": {
+          "cagr": 0.8353219956184779,
+          "sharpe": 1.925992980806656,
+          "max_dd": -0.4728617038483959,
+          "days": 2192,
+          "exposure": 0.4220825084404471,
+          "trades_per_yr": 9.517871446404765,
+          "bh_cagr": 1.129454678140144,
+          "bh_sharpe": 1.3902647160999986,
+          "bh_max_dd": -0.8378314303412508,
+          "p_timing": 0.006998600279944011
+        },
+        "OOS": {
+          "cagr": 0.18892794147153347,
+          "sharpe": 0.7486713133899677,
+          "max_dd": -0.4027157399062399,
+          "days": 1968,
+          "exposure": 0.42405816596243145,
+          "trades_per_yr": 13.605460532305383,
+          "bh_cagr": 0.19470082078620088,
+          "bh_sharpe": 0.5966890440494862,
+          "bh_max_dd": -0.7666881595920351,
+          "p_timing": 0.10117976404719056,
+          "p_holm": 0.910617876424715
+        },
+        "asset": "btc",
+        "doc": "30-day momentum, sized to 40% annualized volatility (capped at 1x, no leverage).",
+        "pid": 179,
+        "secs": 0.51
+      },
+      {
+        "rule": "S03 Donchian 55/20 breakout",
+        "IS": {
+          "cagr": 0.9371767314888053,
+          "sharpe": 1.6153529233768997,
+          "max_dd": -0.5427203292657318,
+          "days": 2192,
+          "exposure": 0.4206204379562044,
+          "trades_per_yr": 2.9160013686131383,
+          "bh_cagr": 1.129454678140144,
+          "bh_sharpe": 1.3902647160999986,
+          "bh_max_dd": -0.8378314303412508,
+          "p_timing": 0.028394321135772844
+        },
+        "OOS": {
+          "cagr": 0.2264463456391146,
+          "sharpe": 0.7926770824695969,
+          "max_dd": -0.3236627667127273,
+          "days": 1968,
+          "exposure": 0.3394308943089431,
+          "trades_per_yr": 3.619092987804878,
+          "bh_cagr": 0.19470082078620088,
+          "bh_sharpe": 0.5966890440494862,
+          "bh_max_dd": -0.7666881595920351,
+          "p_timing": 0.10657868426314737,
+          "p_holm": 0.910617876424715
+        },
+        "asset": "btc",
+        "doc": "Turtle-style breakout: enter on a 55-day closing high, exit on a 20-day closing low.",
+        "pid": 180,
+        "secs": 0.54
+      },
+      {
+        "rule": "S04 50/200 golden cross",
+        "IS": {
+          "cagr": 1.0140265899513938,
+          "sharpe": 1.4254596797558794,
+          "max_dd": -0.7188824862239411,
+          "days": 2192,
+          "exposure": 0.6336678832116789,
+          "trades_per_yr": 0.7498289233576642,
+          "bh_cagr": 1.129454678140144,
+          "bh_sharpe": 1.3902647160999986,
+          "bh_max_dd": -0.8378314303412508,
+          "p_timing": 0.08818236352729454
+        },
+        "OOS": {
+          "cagr": 0.1334637034091808,
+          "sharpe": 0.503068616014651,
+          "max_dd": -0.5644327490847725,
+          "days": 1968,
+          "exposure": 0.5746951219512195,
+          "trades_per_yr": 1.0207698170731707,
+          "bh_cagr": 0.19470082078620088,
+          "bh_sharpe": 0.5966890440494862,
+          "bh_max_dd": -0.7666881595920351,
+          "p_timing": 0.3909218156368726,
+          "p_holm": 1.0
+        },
+        "asset": "btc",
+        "doc": "Long when the 50-day average is above the 200-day average.",
+        "pid": 181,
+        "secs": 0.6
+      },
+      {
+        "rule": "S05 MVRV not overheated",
+        "IS": {
+          "cagr": 0.5186933129254634,
+          "sharpe": 0.9772654495269926,
+          "max_dd": -0.782871710486886,
+          "days": 2192,
+          "exposure": 0.7677919708029197,
+          "trades_per_yr": 4.498973540145985,
+          "bh_cagr": 1.129454678140144,
+          "bh_sharpe": 1.3902647160999986,
+          "bh_max_dd": -0.8378314303412508,
+          "p_timing": 0.8704259148170366
+        },
+        "OOS": {
+          "cagr": 0.07530831850869779,
+          "sharpe": 0.4048828520671265,
+          "max_dd": -0.7666881595920353,
+          "days": 1968,
+          "exposure": 0.9512195121951219,
+          "trades_per_yr": 1.3919588414634148,
+          "bh_cagr": 0.19470082078620088,
+          "bh_sharpe": 0.5966890440494862,
+          "bh_max_dd": -0.7666881595920351,
+          "p_timing": 0.9550089982003599,
+          "p_holm": 1.0
+        },
+        "asset": "btc",
+        "doc": "Valuation: stay long unless MVRV is in the top 10% of its trailing 4 years. Lag 1 day.",
+        "pid": 179,
+        "secs": 0.6
+      },
+      {
+        "rule": "S06 active-address growth",
+        "IS": {
+          "cagr": 0.8070368664667833,
+          "sharpe": 1.2876610305960556,
+          "max_dd": -0.7973583851433563,
+          "days": 2192,
+          "exposure": 0.6446167883211679,
+          "trades_per_yr": 4.415659215328467,
+          "bh_cagr": 1.129454678140144,
+          "bh_sharpe": 1.3902647160999986,
+          "bh_max_dd": -0.8378314303412508,
+          "p_timing": 0.2579484103179364
+        },
+        "OOS": {
+          "cagr": 0.1652203402131831,
+          "sharpe": 0.5830340300585994,
+          "max_dd": -0.6500627903305479,
+          "days": 1968,
+          "exposure": 0.47002032520325204,
+          "trades_per_yr": 7.423780487804878,
+          "bh_cagr": 0.19470082078620088,
+          "bh_sharpe": 0.5966890440494862,
+          "bh_max_dd": -0.7666881595920351,
+          "p_timing": 0.24415116976604678,
+          "p_holm": 1.0
+        },
+        "asset": "btc",
+        "doc": "Network growth: long when 30-day average active addresses exceed the 90-day average. Lag 1 day.",
+        "pid": 180,
+        "secs": 0.64
+      },
+      {
+        "rule": "S07 exchange supply falling",
+        "IS": {
+          "cagr": 0.44044103270451096,
+          "sharpe": 1.1144802195793142,
+          "max_dd": -0.5744435388294802,
+          "days": 2192,
+          "exposure": 0.38549270072992703,
+          "trades_per_yr": 9.664461678832117,
+          "bh_cagr": 1.129454678140144,
+          "bh_sharpe": 1.3902647160999986,
+          "bh_max_dd": -0.8378314303412508,
+          "p_timing": 0.17256548690261947
+        },
+        "OOS": {
+          "cagr": 0.15305575689906248,
+          "sharpe": 0.5735268993077538,
+          "max_dd": -0.4776648735121749,
+          "days": 1968,
+          "exposure": 0.5238821138211383,
+          "trades_per_yr": 11.32126524390244,
+          "bh_cagr": 0.19470082078620088,
+          "bh_sharpe": 0.5966890440494862,
+          "bh_max_dd": -0.7666881595920351,
+          "p_timing": 0.2435512897420516,
+          "p_holm": 1.0
+        },
+        "asset": "btc",
+        "doc": "Coins leaving exchanges: long when exchange-held supply is lower than 30 days ago. Lag 1 day.",
+        "pid": 178,
+        "secs": 0.46
+      },
+      {
+        "rule": "S08 buy 10% dips, hold 7d",
+        "IS": {
+          "cagr": 0.07088567378299615,
+          "sharpe": 0.3907931447785835,
+          "max_dd": -0.6926114144504918,
+          "days": 2192,
+          "exposure": 0.23083941605839417,
+          "trades_per_yr": 7.165031934306569,
+          "bh_cagr": 1.129454678140144,
+          "bh_sharpe": 1.3902647160999986,
+          "bh_max_dd": -0.8378314303412508,
+          "p_timing": 0.7276544691061788
+        },
+        "OOS": {
+          "cagr": 0.0745629735522928,
+          "sharpe": 0.38300437249990116,
+          "max_dd": -0.401785190184865,
+          "days": 1968,
+          "exposure": 0.20223577235772358,
+          "trades_per_yr": 7.238185975609756,
+          "bh_cagr": 0.19470082078620088,
+          "bh_sharpe": 0.5966890440494862,
+          "bh_max_dd": -0.7666881595920351,
+          "p_timing": 0.354129174165167,
+          "p_holm": 1.0
+        },
+        "asset": "btc",
+        "doc": "Short-term reversal: after a 7-day drop of more than 10%, hold long for 7 days.",
+        "pid": 181,
+        "secs": 0.5
+      },
+      {
+        "rule": "S09 calm-volatility regime",
+        "IS": {
+          "cagr": 0.5080511446380804,
+          "sharpe": 1.0552267847121133,
+          "max_dd": -0.7767181047377703,
+          "days": 2192,
+          "exposure": 0.6291058394160584,
+          "trades_per_yr": 12.413834397810218,
+          "bh_cagr": 1.129454678140144,
+          "bh_sharpe": 1.3902647160999986,
+          "bh_max_dd": -0.8378314303412508,
+          "p_timing": 0.5228954209158169
+        },
+        "OOS": {
+          "cagr": 0.1515721518195412,
+          "sharpe": 0.5456199013962644,
+          "max_dd": -0.5731451020481455,
+          "days": 1968,
+          "exposure": 0.6173780487804879,
+          "trades_per_yr": 15.589939024390244,
+          "bh_cagr": 0.19470082078620088,
+          "bh_sharpe": 0.5966890440494862,
+          "bh_max_dd": -0.7666881595920351,
+          "p_timing": 0.27954409118176365,
+          "p_holm": 1.0
+        },
+        "asset": "btc",
+        "doc": "Volatility compression: long when 10-day realized volatility is below the 60-day level.",
+        "pid": 178,
+        "secs": 0.48
+      },
+      {
+        "rule": "S10 trend + rising volume",
+        "IS": {
+          "cagr": 0.7657397954022127,
+          "sharpe": 1.438126976731829,
+          "max_dd": -0.4991060697500307,
+          "days": 2192,
+          "exposure": 0.38275547445255476,
+          "trades_per_yr": 5.748688412408758,
+          "bh_cagr": 1.129454678140144,
+          "bh_sharpe": 1.3902647160999986,
+          "bh_max_dd": -0.8378314303412508,
+          "p_timing": 0.0623875224955009
+        },
+        "OOS": {
+          "cagr": 0.18831879708161892,
+          "sharpe": 0.68751174711553,
+          "max_dd": -0.4050508521082181,
+          "days": 1968,
+          "exposure": 0.28302845528455284,
+          "trades_per_yr": 8.44455030487805,
+          "bh_cagr": 0.19470082078620088,
+          "bh_sharpe": 0.5966890440494862,
+          "bh_max_dd": -0.7666881595920351,
+          "p_timing": 0.11757648470305938,
+          "p_holm": 0.910617876424715
+        },
+        "asset": "btc",
+        "doc": "Volume-confirmed trend: long when price is above its 50-day average AND 30-day spot volume exceeds the 90-day average. Lag 1 day on volume.",
+        "pid": 181,
+        "secs": 0.47
+      }
+    ],
+    "eth": [
+      {
+        "rule": "S01 momentum ensemble 30-120d",
+        "IS": {
+          "cagr": 2.5172953430653178,
+          "sharpe": 1.847282806055104,
+          "max_dd": -0.6607314442304855,
+          "days": 1973,
+          "exposure": 0.5690572731880386,
+          "trades_per_yr": 7.3124049670552465,
+          "bh_cagr": 2.277277593380109,
+          "bh_sharpe": 1.5724981587547213,
+          "bh_max_dd": -0.9399844090352256,
+          "p_timing": 0.03159368126374725
+        },
+        "OOS": {
+          "cagr": 0.489974671522976,
+          "sharpe": 1.0114778197295,
+          "max_dd": -0.517227613816277,
+          "days": 1968,
+          "exposure": 0.5423018292682927,
+          "trades_per_yr": 7.493378429878049,
+          "bh_cagr": 0.21810848633529067,
+          "bh_sharpe": 0.6409697286251236,
+          "bh_max_dd": -0.7936483452638048,
+          "p_timing": 0.047390521895620874,
+          "p_holm": 0.47390521895620874
+        },
+        "asset": "eth",
+        "doc": "Average of 30/60/90/120-day momentum signals (fractional position 0..1).",
+        "pid": 179,
+        "secs": 0.66
+      },
+      {
+        "rule": "S02 momentum, 40% vol target",
+        "IS": {
+          "cagr": 0.7736166833244067,
+          "sharpe": 1.7933797328752201,
+          "max_dd": -0.40498356960980253,
+          "days": 1973,
+          "exposure": 0.24209294629171732,
+          "trades_per_yr": 7.013579301670055,
+          "bh_cagr": 2.277277593380109,
+          "bh_sharpe": 1.5724981587547213,
+          "bh_max_dd": -0.9399844090352256,
+          "p_timing": 0.011397720455908818
+        },
+        "OOS": {
+          "cagr": 0.2993236255424785,
+          "sharpe": 0.9775014146380752,
+          "max_dd": -0.3316403180186782,
+          "days": 1968,
+          "exposure": 0.31288743897723603,
+          "trades_per_yr": 10.621851645912786,
+          "bh_cagr": 0.21810848633529067,
+          "bh_sharpe": 0.6409697286251236,
+          "bh_max_dd": -0.7936483452638048,
+          "p_timing": 0.047390521895620874,
+          "p_holm": 0.47390521895620874
+        },
+        "asset": "eth",
+        "doc": "30-day momentum, sized to 40% annualized volatility (capped at 1x, no leverage).",
+        "pid": 180,
+        "secs": 0.64
+      },
+      {
+        "rule": "S03 Donchian 55/20 breakout",
+        "IS": {
+          "cagr": 2.713071952238073,
+          "sharpe": 2.030099090599324,
+          "max_dd": -0.6091256148269213,
+          "days": 1973,
+          "exposure": 0.35935124176381145,
+          "trades_per_yr": 2.499176381145464,
+          "bh_cagr": 2.277277593380109,
+          "bh_sharpe": 1.5724981587547213,
+          "bh_max_dd": -0.9399844090352256,
+          "p_timing": 0.01199760047990402
+        },
+        "OOS": {
+          "cagr": 0.3266558357136471,
+          "sharpe": 0.8477682706528545,
+          "max_dd": -0.4379017095882656,
+          "days": 1968,
+          "exposure": 0.3440040650406504,
+          "trades_per_yr": 3.619092987804878,
+          "bh_cagr": 0.21810848633529067,
+          "bh_sharpe": 0.6409697286251236,
+          "bh_max_dd": -0.7936483452638048,
+          "p_timing": 0.10357928414317137,
+          "p_holm": 0.7250549890021996
+        },
+        "asset": "eth",
+        "doc": "Turtle-style breakout: enter on a 55-day closing high, exit on a 20-day closing low.",
+        "pid": 178,
+        "secs": 0.52
+      },
+      {
+        "rule": "S04 50/200 golden cross",
+        "IS": {
+          "cagr": 1.4151089342892123,
+          "sharpe": 1.4176388892274991,
+          "max_dd": -0.8682780864986761,
+          "days": 1973,
+          "exposure": 0.5570197668525089,
+          "trades_per_yr": 1.0181829700963,
+          "bh_cagr": 2.277277593380109,
+          "bh_sharpe": 1.5724981587547213,
+          "bh_max_dd": -0.9399844090352256,
+          "p_timing": 0.15036992601479704
+        },
+        "OOS": {
+          "cagr": 0.23768812403973683,
+          "sharpe": 0.6553245758917285,
+          "max_dd": -0.6171368522319254,
+          "days": 1968,
+          "exposure": 0.5533536585365854,
+          "trades_per_yr": 1.0207698170731707,
+          "bh_cagr": 0.21810848633529067,
+          "bh_sharpe": 0.6409697286251236,
+          "bh_max_dd": -0.7936483452638048,
+          "p_timing": 0.24335132973405318,
+          "p_holm": 1.0
+        },
+        "asset": "eth",
+        "doc": "Long when the 50-day average is above the 200-day average.",
+        "pid": 181,
+        "secs": 0.72
+      },
+      {
+        "rule": "S05 MVRV not overheated",
+        "IS": {
+          "cagr": 2.2015019865166585,
+          "sharpe": 1.553790645553971,
+          "max_dd": -0.9399844090352256,
+          "days": 1973,
+          "exposure": 0.9989863152559554,
+          "trades_per_yr": 0.2776862645717182,
+          "bh_cagr": 2.277277593380109,
+          "bh_sharpe": 1.5724981587547213,
+          "bh_max_dd": -0.9399844090352256,
+          "p_timing": 0.9140171965606879
+        },
+        "OOS": {
+          "cagr": 0.19172267849517,
+          "sharpe": 0.6059913861119665,
+          "max_dd": -0.7862694003110253,
+          "days": 1968,
+          "exposure": 0.9588414634146342,
+          "trades_per_yr": 2.598323170731707,
+          "bh_cagr": 0.21810848633529067,
+          "bh_sharpe": 0.6409697286251236,
+          "bh_max_dd": -0.7936483452638048,
+          "p_timing": 0.5904819036192761,
+          "p_holm": 1.0
+        },
+        "asset": "eth",
+        "doc": "Valuation: stay long unless MVRV is in the top 10% of its trailing 4 years. Lag 1 day.",
+        "pid": 179,
+        "secs": 0.52
+      },
+      {
+        "rule": "S06 active-address growth",
+        "IS": {
+          "cagr": 2.429804049961297,
+          "sharpe": 1.710916596023092,
+          "max_dd": -0.8262247104252328,
+          "days": 1973,
+          "exposure": 0.6147997972630512,
+          "trades_per_yr": 2.2214901165737455,
+          "bh_cagr": 2.277277593380109,
+          "bh_sharpe": 1.5724981587547213,
+          "bh_max_dd": -0.9399844090352256,
+          "p_timing": 0.03739252149570086
+        },
+        "OOS": {
+          "cagr": 0.24009247142534984,
+          "sharpe": 0.6654528207042455,
+          "max_dd": -0.601977546615641,
+          "days": 1968,
+          "exposure": 0.4969512195121951,
+          "trades_per_yr": 4.083079268292683,
+          "bh_cagr": 0.21810848633529067,
+          "bh_sharpe": 0.6409697286251236,
+          "bh_max_dd": -0.7936483452638048,
+          "p_timing": 0.26394721055788845,
+          "p_holm": 1.0
+        },
+        "asset": "eth",
+        "doc": "Network growth: long when 30-day average active addresses exceed the 90-day average. Lag 1 day.",
+        "pid": 180,
+        "secs": 0.5
+      },
+      {
+        "rule": "S07 exchange supply falling",
+        "IS": {
+          "cagr": 1.2584708204867385,
+          "sharpe": 1.4862491916853524,
+          "max_dd": -0.8416080552838686,
+          "days": 1973,
+          "exposure": 0.4262544348707552,
+          "trades_per_yr": 9.719019260010137,
+          "bh_cagr": 2.277277593380109,
+          "bh_sharpe": 1.5724981587547213,
+          "bh_max_dd": -0.9399844090352256,
+          "p_timing": 0.07798440311937613
+        },
+        "OOS": {
+          "cagr": 0.1755634863041291,
+          "sharpe": 0.5682390080484051,
+          "max_dd": -0.7111946169492653,
+          "days": 1968,
+          "exposure": 0.6102642276422764,
+          "trades_per_yr": 9.743711890243903,
+          "bh_cagr": 0.21810848633529067,
+          "bh_sharpe": 0.6409697286251236,
+          "bh_max_dd": -0.7936483452638048,
+          "p_timing": 0.3635272945410918,
+          "p_holm": 1.0
+        },
+        "asset": "eth",
+        "doc": "Coins leaving exchanges: long when exchange-held supply is lower than 30 days ago. Lag 1 day.",
+        "pid": 178,
+        "secs": 0.6
+      },
+      {
+        "rule": "S08 buy 10% dips, hold 7d",
+        "IS": {
+          "cagr": -0.0056366828967395755,
+          "sharpe": 0.3813477086151997,
+          "max_dd": -0.9051186590629219,
+          "days": 1973,
+          "exposure": 0.38570704510897114,
+          "trades_per_yr": 10.737202230106437,
+          "bh_cagr": 2.277277593380109,
+          "bh_sharpe": 1.5724981587547213,
+          "bh_max_dd": -0.9399844090352256,
+          "p_timing": 0.9562087582483503
+        },
+        "OOS": {
+          "cagr": -0.08820995271878007,
+          "sharpe": 0.05755533109781894,
+          "max_dd": -0.7075936758823806,
+          "days": 1968,
+          "exposure": 0.2809959349593496,
+          "trades_per_yr": 8.351753048780488,
+          "bh_cagr": 0.21810848633529067,
+          "bh_sharpe": 0.6409697286251236,
+          "bh_max_dd": -0.7936483452638048,
+          "p_timing": 0.7410517896420716,
+          "p_holm": 1.0
+        },
+        "asset": "eth",
+        "doc": "Short-term reversal: after a 7-day drop of more than 10%, hold long for 7 days.",
+        "pid": 179,
+        "secs": 0.5
+      },
+      {
+        "rule": "S09 calm-volatility regime",
+        "IS": {
+          "cagr": 0.7493354614775769,
+          "sharpe": 1.0913276628100355,
+          "max_dd": -0.9614939252580416,
+          "days": 1973,
+          "exposure": 0.6137861125190066,
+          "trades_per_yr": 15.180182463253928,
+          "bh_cagr": 2.277277593380109,
+          "bh_sharpe": 1.5724981587547213,
+          "bh_max_dd": -0.9399844090352256,
+          "p_timing": 0.6796640671865627
+        },
+        "OOS": {
+          "cagr": 0.36848724599797933,
+          "sharpe": 0.8429026121158069,
+          "max_dd": -0.5475996613942151,
+          "days": 1968,
+          "exposure": 0.6067073170731707,
+          "trades_per_yr": 16.05392530487805,
+          "bh_cagr": 0.21810848633529067,
+          "bh_sharpe": 0.6409697286251236,
+          "bh_max_dd": -0.7936483452638048,
+          "p_timing": 0.07278544291141771,
+          "p_holm": 0.5822835432913417
+        },
+        "asset": "eth",
+        "doc": "Volatility compression: long when 10-day realized volatility is below the 60-day level.",
+        "pid": 181,
+        "secs": 0.49
+      },
+      {
+        "rule": "S10 trend + rising volume",
+        "IS": {
+          "cagr": 2.026561439303734,
+          "sharpe": 1.7582347674407934,
+          "max_dd": -0.6846248907519159,
+          "days": 1973,
+          "exposure": 0.345159655347187,
+          "trades_per_yr": 3.795045615813482,
+          "bh_cagr": 2.277277593380109,
+          "bh_sharpe": 1.5724981587547213,
+          "bh_max_dd": -0.9399844090352256,
+          "p_timing": 0.01779644071185763
+        },
+        "OOS": {
+          "cagr": 0.1293087203121912,
+          "sharpe": 0.4961770458276342,
+          "max_dd": -0.7733123150839996,
+          "days": 1968,
+          "exposure": 0.2688008130081301,
+          "trades_per_yr": 5.66063262195122,
+          "bh_cagr": 0.21810848633529067,
+          "bh_sharpe": 0.6409697286251236,
+          "bh_max_dd": -0.7936483452638048,
+          "p_timing": 0.2731453709258148,
+          "p_holm": 1.0
+        },
+        "asset": "eth",
+        "doc": "Volume-confirmed trend: long when price is above its 50-day average AND 30-day spot volume exceeds the 90-day average. Lag 1 day on volume.",
+        "pid": 180,
+        "secs": 0.43
+      }
+    ]
+  }
+}
