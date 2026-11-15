@@ -50,3 +50,21 @@ Holdout 2021 → May 2026. Buy and hold: BTC 19.5%/yr, Sharpe 0.60, drawdown −
 * After the Holm correction no rule is statistically significant (best adjusted p = 0.47). Unadjusted, the best are p = 0.05 on ETH and 0.08 on BTC.
 * On-chain rules (addresses, exchange supply, MVRV) and dip-buying added nothing out of sample.
 * This holdout has now been used for 17 rules in total; further tests on it carry less and less weight.
+
+## Validation on 22 untouched coins
+
+`python validate_untouched.py`. The three trend rules run with identical code and parameters on 22 coins that were
+never used before (AAVE, ADA, ALGO, BCH, BNB, DASH, DOGE, DOT, EOS, ETC, ICP, LINK, LTC, MKR, NEO, TRX, UNI, XLM, XMR,
+XRP, XTZ, ZEC). Equal-weight portfolio, rule applied per coin, 10 bp costs, compared with an equal-weight buy-and-hold basket.
+
+| Portfolio, 2018 → May 2026 | Per year | Sharpe | Worst drawdown | Timing p |
+|---|---|---|---|---|
+| Buy and hold the 22 coins | 8.5% | 0.52 | −90% | — |
+| S03 Donchian 55/20 breakout | 30.8% | 0.93 | −50% | 0.027 |
+| S01 momentum ensemble | 22.1% | 0.66 | −70% | 0.111 |
+| S02 momentum, 40% vol target | 17.2% | 0.89 | −31% | 0.017 |
+
+* From 2021 only: breakout 31.2%/yr and momentum ensemble 34.4%/yr vs 23.9% for hold; the vol-targeted version 17.1%/yr (lower return, far lower risk).
+* Per coin: drawdown was smaller on 21–22 of 22 coins for every rule; return was higher on 13–17 of 22; Sharpe was higher on only 11–14 of 22.
+* The rules beat hold in 5 of 9 calendar years. They win by losing far less in bear years (2018: −43% vs −80%; 2022: −35% vs −69%) and they lag in strong bull years (2020: +37% vs +176%).
+* Caveats: the coin list is today's survivors; 10 bp may understate costs on smaller coins; daily-close execution; three rules tested here.
