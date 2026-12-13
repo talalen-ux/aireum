@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { classify } from "../hyperliquid/universe";
 import { assetQuery, dedupe, mentions, parseHn, parseRedditComments, parseRedditListing, parseStocktwits, parseWebCitations, parseX, validateTheses, type AssetQuery, type RawThesis } from "./core";
 import type { Post, SourceStatus, ThesisReport } from "./types";
+import { channelList, fetchChannel } from "../telegram/server";
 
 /**
  * Server-only. Collects forum posts about one Hyperliquid market from free sources, optionally adds
@@ -68,6 +69,13 @@ async function fromX(q: AssetQuery): Promise<Post[]> {
   const query = `(${orQuery(q.terms)}) -is:retweet lang:en`;
   const j = await getJson(`https://api.x.com/2/tweets/search/recent?query=${encodeURIComponent(query)}&max_results=100&tweet.fields=created_at,public_metrics,author_id&expansions=author_id&user.fields=username`, { headers: { authorization: `Bearer ${token}` } });
   return parseX(j).filter((p) => mentions(p, q));
+}
+
+async function fromTelegram(q: AssetQuery, channels: string[]): Promise<Post[]> {
+  if (!channels.length) throw new Error("skipped: no Telegram channels configured");
+  const pages = await Promise.all(channels.map((c) => fetchChannel(c).catch(() => [])));
+  return pages.flat().map((t): Post => ({ id: `tg:${t.id}`, source: "telegram", url: t.url, author: t.channel, venue: `t.me/${t.channel}`, title: null,
+    text: t.text.slice(0, 1500), createdAt: t.createdAt, score: null, selfTag: null, trimmed: t.text.length > 1500 })).filter((p) => p.text && mentions(p, q));
 }
 
 const FORUM_DOMAINS = ["reddit.com", "stocktwits.com", "x.com", "news.ycombinator.com", "seekingalpha.com", "tradingview.com", "bitcointalk.org", "substack.com", "elitetrader.com", "forexfactory.com", "kitco.com", "investorshub.advfn.com"];
@@ -164,9 +172,9 @@ async function extract(q: AssetQuery, posts: Post[]): Promise<{ raw: RawThesis[]
   return { raw: Array.isArray(parsed.theses) ? parsed.theses : [], model: msg.model };
 }
 
-export async function huntTheses(coin: string, extraTerms: string[], useWeb: boolean): Promise<ThesisReport> {
+export async function huntTheses(coin: string, extraTerms: string[], useWeb: boolean, tgParam: string | null = null): Promise<ThesisReport> {
   const q = assetQuery(coin, extraTerms);
-  const runs: [Post["source"], () => Promise<Post[]>][] = [["reddit", () => fromReddit(q)], ["stocktwits", () => fromStocktwits(q)], ["hackernews", () => fromHn(q)], ["x", () => fromX(q)]];
+  const runs: [Post["source"], () => Promise<Post[]>][] = [["reddit", () => fromReddit(q)], ["stocktwits", () => fromStocktwits(q)], ["hackernews", () => fromHn(q)], ["x", () => fromX(q)], ["telegram", () => fromTelegram(q, channelList(tgParam))]];
   if (useWeb) runs.push(["web", () => fromWeb(q)]);
   const sources: SourceStatus[] = [];
   const results = await Promise.all(runs.map(async ([source, run]) => {

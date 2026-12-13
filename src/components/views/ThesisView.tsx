@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { loadUniverse, type HlMarket } from "@/lib/hyperliquid/universe";
+import { useTelegram } from "@/lib/telegram/store";
 import { SOURCE_LABEL } from "@/lib/theses/core";
 import type { Crowd, Direction, Novelty, Post, Thesis, ThesisReport } from "@/lib/theses/types";
 import { Badge, Card, cn, fmt, ProvTag, Unavailable } from "../ui";
@@ -69,6 +70,7 @@ export function ThesisView() {
   const [error, setError] = useState<string | null>(null);
   const [novelty, setNovelty] = useState<Novelty | "all">("all");
   const [tab, setTab] = useState<"theses" | "posts">("theses");
+  const tgChannels = useTelegram((s) => s.channels);
 
   useEffect(() => {
     universeCache ??= loadUniverse();
@@ -78,7 +80,7 @@ export function ThesisView() {
   const hunt = async (fresh = false) => {
     setLoading(true); setError(null);
     try {
-      const qs = new URLSearchParams({ coin: coin.trim(), terms, web: web ? "1" : "0", ...(fresh ? { fresh: "1" } : {}) });
+      const qs = new URLSearchParams({ coin: coin.trim(), terms, web: web ? "1" : "0", tg: tgChannels.join(","), ...(fresh ? { fresh: "1" } : {}) });
       const r = await fetch(`/api/theses?${qs}`);
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`);
@@ -120,7 +122,7 @@ export function ThesisView() {
         <p className="mt-1.5 text-[10px] text-mute">
           {market ? `${market.name} · ${market.group} · mark ${fmt.px(market.mark)} · 24h volume ${fmt.usd(market.volume24hUsd)}. ` : ""}
           {universe ? `${universe.length} Hyperliquid markets listed.` : uniErr ? `Market list unavailable (${uniErr}); type a coin name.` : "Loading Hyperliquid markets…"}
-          {" "}Sources: Reddit, StockTwits, Hacker News, X (with a key), and optionally the web. A run takes 10–90 seconds.
+          {" "}Sources: Reddit, StockTwits, Hacker News, your Telegram channels, X (with a key), and optionally the web. A run takes 10–90 seconds.
         </p>
       </Card>
 

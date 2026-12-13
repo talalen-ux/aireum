@@ -1,4 +1,4 @@
-export type SourceId = "reddit" | "stocktwits" | "hackernews" | "x" | "web";
+export type SourceId = "reddit" | "stocktwits" | "hackernews" | "x" | "telegram" | "web";
 
 /** One forum post or comment, exactly as the source returned it (text may be trimmed, never rewritten). */
 export interface Post {

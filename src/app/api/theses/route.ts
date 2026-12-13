@@ -19,11 +19,12 @@ export async function GET(req: Request) {
   const terms = (u.searchParams.get("terms") ?? "").split(",").map((t) => t.trim()).filter((t) => t && t.length <= 40).slice(0, 5);
   const web = u.searchParams.get("web") === "1";
   const fresh = u.searchParams.get("fresh") === "1";
+  const tg = u.searchParams.get("tg");
 
-  const key = `${coin}|${terms.join(",").toLowerCase()}|${web}`;
+  const key = `${coin}|${terms.join(",").toLowerCase()}|${web}|${tg ?? ""}`;
   const hit = cache.get(key);
   if (!fresh && hit && Date.now() - hit.at < TTL) return Response.json({ ...(await hit.report), cached: true });
-  const report = huntTheses(coin, terms, web);
+  const report = huntTheses(coin, terms, web, tg);
   cache.set(key, { at: Date.now(), report });
   if (cache.size > 100) cache.delete(cache.keys().next().value!);
   try {

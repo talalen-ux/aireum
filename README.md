@@ -11,7 +11,7 @@ It separates **observed** facts, **modeled** estimates and **inferred** intent e
 ```bash
 npm install
 npm run dev          # http://localhost:3000
-npm test             # 130 unit/integration tests (vitest); research: 10 pytest tests
+npm test             # 136 unit/integration tests (vitest); research: 10 pytest tests
 npm run build        # production build
 ```
 
@@ -25,10 +25,11 @@ Optional server environment variables:
 |---|---|
 | `ANTHROPIC_API_KEY` | Thesis extraction and optional web search in Thesis Finder; free-form AI analyst (`/api/analyst`, Claude Opus 5.5, grounded only on the computed snapshot; server-side refusal fallback enabled) |
 | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | Thesis Finder: Reddit via OAuth (app-only). Without them it tries Reddit's public JSON, which often blocks server IPs |
+| `TELEGRAM_CHANNELS` | Comma-separated public channel names polled for every visitor, in addition to each browser's own list |
 | `X_BEARER_TOKEN` | Thesis Finder: X recent search (paid X API) |
 | `FRED_API_KEY` | Macro panel: US 10Y, real yields, broad USD, Nasdaq, HY spreads, breakevens |
 
-Keyboard: `1`–`0` switch views; `t` opens VIX 2B · Gann, `h` opens Profit Harvesting, `c` opens High-Conviction, `x` opens Cross-Asset, `f` opens Thesis Finder.
+Keyboard: `1`–`0` switch views; `t` opens VIX 2B · Gann, `h` opens Profit Harvesting, `c` opens High-Conviction, `x` opens Cross-Asset, `f` opens Thesis Finder, `g` opens Telegram.
 
 ## What's inside
 
@@ -47,6 +48,7 @@ Keyboard: `1`–`0` switch views; `t` opens VIX 2B · Gann, `h` opens Profit Har
 | Journal | `src/lib/journal/` | Forecast calibration (Brier score, reliability chart) and discipline badges. Rewards calibration and process, never PnL, leverage or frequency. |
 | Cross-Asset (from Master Terminal) | `src/lib/xasset/`, `src/app/api/xasset/`, `src/components/views/CrossAssetView.tsx` | Daily research across crypto, S&P 500, Nasdaq, WTI, EUR/USD, US 10Y, VIX and stablecoin supply, with an **as-of date** that cuts every series (separate from tick replay). DEFCON macro-stress heuristic (also on Macro), relative-value ranking by 252-observation ratio percentile, ratio inspector, and per-series provenance. The route fetches FRED, Cboe, Binance and DefiLlama at runtime; `scripts/import_masterterminal.py` makes an optional local fallback in `data/xasset/` (gitignored, because FRED and Cboe carry redistribution terms). |
 | Thesis Finder | `src/lib/theses/`, `src/app/api/theses/`, `src/lib/hyperliquid/universe.ts`, `src/components/views/ThesisView.tsx` | Collects forum posts about any Hyperliquid market (crypto, stocks, indices, metals, oil, FX) from Reddit (threads plus top comments), StockTwits (with authors' own bull/bear tags), Hacker News and, with a key, X; optionally Claude web search over forum sites, keeping only cited passages. Claude then extracts theses (direction, arguments, catalysts with dates, invalidation, horizon, mainstream/contrarian/far-fetched). Every thesis must cite posts with verbatim quotes, which the server checks; unverifiable quotes and unsupported theses are discarded. Crowd tier is computed from distinct authors, not by the model. Forum opinion only: no measured edge. |
+| Telegram | `src/lib/telegram/`, `src/app/api/telegram/`, `src/components/views/TelegramView.tsx` | Watches public Telegram channels through Telegram's web preview (`t.me/s/<channel>`), no account or key. The browser polls every 15 s while ATLAS is open (any view); the server caches each channel page for 10 s. New posts are matched to Hyperliquid markets, and Claude extracts calls (trade call, view or news; direction, entry, targets, stop, leverage). A call is kept only if its quote is verbatim, its market is named in the post, and its levels appear in the post. Optional desktop notifications. Channels come from the browser list plus `TELEGRAM_CHANNELS`; they also feed the Thesis Finder. Private groups are not covered. |
 | Research | `research/` | Python walk-forward validation with purge/embargo, realistic costs, baselines, calibration and deflated Sharpe. See `research/README.md` for honest current results. |
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the data flow, the integrity guarantees and the production path (Go/Rust ingestion → Kafka → ClickHouse).

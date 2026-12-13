@@ -16,10 +16,12 @@ import { AnalystView } from "./views/AnalystView";
 import { MacroView } from "./views/MacroView";
 import { CrossAssetView } from "./views/CrossAssetView";
 import { ThesisView } from "./views/ThesisView";
+import { TelegramView } from "./views/TelegramView";
+import { useTelegram, useTelegramPoller } from "@/lib/telegram/store";
 import { JournalView } from "./views/JournalView";
 import { SystemView } from "./views/SystemView";
 import { cn } from "./ui";
-import { Activity, BookOpen, Bot, Crosshair, Gauge, Globe2, HandCoins, MessagesSquare, Scale, Target, Layers, Radar, Sigma, TrendingUpDown, Waves, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, Bot, Crosshair, Gauge, Globe2, HandCoins, MessagesSquare, Send, Scale, Target, Layers, Radar, Sigma, TrendingUpDown, Waves, type LucideIcon } from "lucide-react";
 
 const OptionsPanel = dynamic(() => import("./options/OptionsPanel"), { ssr: false });
 const TradeLab = dynamic(() => import("./trade-lab/TradeLab"), { ssr: false });
@@ -38,6 +40,7 @@ const NAV: { id: View; label: string; icon: LucideIcon; key: string }[] = [
   { id: "macro", label: "Macro", icon: Globe2, key: "8" },
   { id: "xasset", label: "Cross-Asset", icon: Scale, key: "x" },
   { id: "theses", label: "Thesis Finder", icon: MessagesSquare, key: "f" },
+  { id: "telegram", label: "Telegram", icon: Send, key: "g" },
   { id: "journal", label: "Journal", icon: BookOpen, key: "9" },
   { id: "system", label: "System", icon: Activity, key: "0" },
 ];
@@ -50,6 +53,8 @@ export default function AtlasApp() {
   const asset = useAtlas((s) => s.asset);
   const mode = useAtlas((s) => s.mode);
   const [mounted, setMounted] = useState(false);
+  useTelegramPoller();
+  const tgUnread = useTelegram((s) => s.unread);
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
@@ -73,6 +78,7 @@ export default function AtlasApp() {
             <button key={n.id} type="button" onClick={() => setView(n.id)} className={cn("flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[12px] font-medium cursor-pointer transition-colors", view === n.id ? "bg-elev text-fg" : "text-dim hover:bg-card hover:text-fg")}>
               <n.icon size={14} className={view === n.id ? "text-bull" : "text-mute"} />
               <span className="flex-1 text-left">{n.label}</span>
+              {n.id === "telegram" && tgUnread > 0 && view !== "telegram" && <span className="rounded bg-bull/20 px-1 text-[9px] text-bull tnum">{tgUnread}</span>}
               <kbd className="text-[9px] text-mute">{n.key}</kbd>
             </button>
           ))}
@@ -94,6 +100,7 @@ export default function AtlasApp() {
           {view === "macro" && <MacroView />}
           {view === "xasset" && <CrossAssetView />}
           {view === "theses" && <ThesisView />}
+          {view === "telegram" && <TelegramView />}
           {view === "journal" && <JournalView />}
           {view === "system" && <SystemView engine={engine} />}
         </main>

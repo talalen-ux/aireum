@@ -93,3 +93,6 @@ export async function loadUniverse(): Promise<HlMarket[]> {
   }
   return rows.sort((a, b) => b.volume24hUsd - a.volume24hUsd);
 }
+
+/** Every bare symbol in this project's group map: a fallback when the live market list is unreachable. */
+export const KNOWN_SYMBOLS: ReadonlySet<string> = new Set([...LOOKUP.keys()]);

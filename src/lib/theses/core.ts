@@ -4,7 +4,7 @@ import type { Crowd, Evidence, Post, SourceId, Thesis } from "./types";
 /* ---------------- search terms ---------------- */
 
 /** Names people actually use in forums, by bare Hyperliquid symbol. Extend as listings change. */
-const ALIASES: Record<string, string[]> = {
+export const ALIASES: Record<string, string[]> = {
   BTC: ["bitcoin"], ETH: ["ethereum"], SOL: ["solana"], XRP: ["ripple"], BNB: ["binance coin"], DOGE: ["dogecoin"], HYPE: ["hyperliquid"],
   ADA: ["cardano"], AVAX: ["avalanche"], LINK: ["chainlink"], SUI: ["sui network"], TAO: ["bittensor"], LTC: ["litecoin"], TON: ["toncoin"],
   ANT: ["Anthropic"], AAPL: ["Apple"], MSFT: ["Microsoft"], GOOGL: ["Alphabet", "Google"], GOOG: ["Alphabet", "Google"], AMZN: ["Amazon"], META: ["Meta Platforms"],
@@ -19,7 +19,7 @@ const ALIASES: Record<string, string[]> = {
 };
 
 /** Symbols that are ordinary English words or too short to search alone: only matched as $TICKER or by alias. */
-const AMBIGUOUS = new Set(["ANT", "S", "IO", "AR", "V", "MA", "BA", "OP", "ONE", "ALL", "ARM", "NOW", "APP", "GOLD", "OIL", "CL", "NG", "EUR", "SKY", "LIT", "MON", "PUMP"]);
+export const AMBIGUOUS = new Set(["ANT", "S", "IO", "AR", "V", "MA", "BA", "OP", "ONE", "ALL", "ARM", "NOW", "APP", "GOLD", "OIL", "CL", "NG", "EUR", "SKY", "LIT", "MON", "PUMP"]);
 
 export interface AssetQuery {
   coin: string;
@@ -227,4 +227,4 @@ export function validateTheses(raw: RawThesis[], posts: Post[]): { theses: Thesi
   return { theses, dropped: { theses: droppedTheses, quotes: droppedQuotes } };
 }
 
-export const SOURCE_LABEL: Record<SourceId, string> = { reddit: "Reddit", stocktwits: "StockTwits", hackernews: "Hacker News", x: "X", web: "Web (Claude search)" };
+export const SOURCE_LABEL: Record<SourceId, string> = { reddit: "Reddit", stocktwits: "StockTwits", hackernews: "Hacker News", x: "X", telegram: "Telegram", web: "Web (Claude search)" };
