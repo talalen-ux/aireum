@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Air handpan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1012;--ink:#eef2f0;--steel:#9fb3b8;--glow:#ffb347}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% 40%,#1c2428,#0d1012 70%);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+header{width:100%;max-width:1100px;padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(28px,4vw,44px);line-height:1.05}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid #3a474c;background:#1a2226;color:var(--ink);cursor:pointer}
+button.go{background:var(--glow);color:#1a1206;border:0;font-weight:700}
+label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--steel)}
+input[type=range]{width:120px}
+#stage{position:relative;width:min(96vw,1000px);aspect-ratio:4/3;border-radius:24px;overflow:hidden;background:#000;box-shadow:0 20px 60px #0008}
+video,canvas{position:absolute;inset:0;width:100%;height:100%}
+video{transform:scaleX(-1);object-fit:cover;opacity:.55}
+#hint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--steel);pointer-events:none}
+#hint b{display:block;color:var(--ink);font-size:22px;margin-bottom:6px}
+footer{max-width:1000px;padding:16px;color:var(--steel);font-size:14px;text-align:center}
+:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Air handpan</h1>
+  <div class="controls">
+    <button class="go" id="start">Start camera</button>
+    <select id="scale" aria-label="Scale"></select>
+    <label>Sensitivity <input type="range" id="sens" min="1" max="10" value="6"></label>
+    <label><input type="checkbox" id="showCam" checked> Show camera</label>
+  </div>
+</header>
+<div id="stage">
+  <video id="vid" playsinline muted></video>
+  <canvas id="cv"></canvas>
+  <div id="hint"><div><b>Wave your hands over the notes</b>Press "Start camera" and allow webcam access. You can also tap the notes.</div></div>
+</div>
+<footer>Each circle is a note. Move a hand through it to strike it. The centre is the deep "ding". Works best with a still background and decent light.</footer>
+<script>
+{
+const SCALES={
+  'D Kurd':['D3','A3','Bb3','C4','D4','E4','F4','G4','A4'],
+  'C Major':['C3','G3','A3','B3','C4','D4','E4','F4','G4'],
+  'Hijaz D':['D3','A3','Bb3','C#4','D4','E4','F4','G4','A4'],
+  'Pygmy F':['F3','G3','Ab3','C4','Eb4','F4','G4','Ab4','C5'],
+  'Celtic D':['D3','A3','C4','D4','E4','F4','G4','A4','C5']
+};
+const NOTE={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
+const freq=n=>{const m=n.match(/^([A-G][#b]?)(\d)$/);return 440*2**((NOTE[m[1]]+12*(+m[2]+1)-69)/12)};
+
+const $=id=>document.getElementById(id);
+const vid=$('vid'),cv=$('cv'),ctx=cv.getContext('2d'),sel=$('scale');
+sel.innerHTML=Object.keys(SCALES).map(k=>`<option>${k}</option>`).join('');
+
+let zones=[],ac=null,master=null,running=false;
+const W=160,H=120; // motion analysis size
+const off=document.createElement('canvas');off.width=W;off.height=H;
+const octx=off.getContext('2d',{willReadFrequently:true});
+let prev=null;
+
+function layout(){
+  const notes=SCALES[sel.value];
+  // ding in centre, 8 tone fields around an ellipse
+  zones=notes.map((n,i)=>{
+    if(i===0)return{n,x:.5,y:.55,r:.13};
+    const a=-Math.PI/2+(i-1)*(2*Math.PI/8)+Math.PI/8;
+    return{n,x:.5+.34*Math.cos(a),y:.55+.4*Math.sin(a)*.95,r:.085};
+  }).map(z=>({...z,f:freq(z.n),hit:0,last:0,level:0}));
+}
+
+function initAudio(){
+  if(ac)return;
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  master=ac.createGain();master.gain.value=.6;
+  const comp=ac.createDynamicsCompressor();
+  // simple reverb
+  const len=ac.sampleRate*2.2,buf=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3}
+  const rev=ac.createConvolver();rev.buffer=buf;
+  const wet=ac.createGain();wet.gain.value=.35;
+  master.connect(comp);master.connect(rev);rev.connect(wet);wet.connect(comp);comp.connect(ac.destination);
+}
+
+function strike(z,vel=1){
+  if(!ac)initAudio();
+  if(ac.state==='suspended')ac.resume();
+  const t=ac.currentTime,dur=z.r>.1?4.5:3.2;
+  // handpan-ish partials: fundamental, octave, compound fifth
+  [[1,1],[2,.35],[3,.12],[4.02,.05]].forEach(([m,g],k)=>{
+    const o=ac.createOscillator(),v=ac.createGain();
+    o.type='sine';o.frequency.value=z.f*m;
+    const peak=g*.35*vel,d=dur/(1+k*.9);
+    v.gain.setValueAtTime(0,t);
+    v.gain.linearRampToValueAtTime(peak,t+.008);
+    v.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(v);v.connect(master);o.start(t);o.stop(t+d+.05);
+  });
+  // soft tap noise
+  const nb=ac.createBuffer(1,ac.sampleRate*.04,ac.sampleRate),nd=nb.getChannelData(0);
+  for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*(1-i/nd.length)**4;
+  const ns=ac.createBufferSource(),nf=ac.createBiquadFilter(),ng=ac.createGain();
+  ns.buffer=nb;nf.type='bandpass';nf.frequency.value=z.f*4;ng.gain.value=.15*vel;
+  ns.connect(nf);nf.connect(ng);ng.connect(master);ns.start(t);
+  z.hit=1;z.last=performance.now();
+}
+
+function size(){const r=cv.getBoundingClientRect();cv.width=r.width*devicePixelRatio;cv.height=r.height*devicePixelRatio}
+new ResizeObserver(size).observe(cv);
+
+function analyse(){
+  if(!running||vid.readyState<2)return;
+  octx.save();octx.translate(W,0);octx.scale(-1,1); // mirror to match display
+  octx.drawImage(vid,0,0,W,H);octx.restore();
+  const cur=octx.getImageData(0,0,W,H).data;
+  if(prev){
+    const thr=70-$('sens').value*5; // per-pixel diff threshold
+    const need=.16-$('sens').value*.012; // fraction of zone that must move
+    const now=performance.now();
+    for(const z of zones){
+      const cx=z.x*W,cy=z.y*H,rx=z.r*W*.75,ry=z.r*W*.75; // circle in pixels (square-ish)
+      let moved=0,tot=0;
+      for(let y=Math.max(0,cy-ry|0);y<Math.min(H,cy+ry);y+=2)
+        for(let x=Math.max(0,cx-rx|0);x<Math.min(W,cx+rx);x+=2){
+          if(((x-cx)/rx)**2+((y-cy)/ry)**2>1)continue;
+          const i=(y*W+x)*4;
+          const d=Math.abs(cur[i]-prev[i])+Math.abs(cur[i+1]-prev[i+1])+Math.abs(cur[i+2]-prev[i+2]);
+          tot++;if(d>thr*3)moved++;
+        }
+      const f=tot?moved/tot:0;
+      z.level=z.level*.6+f*.4;
+      if(f>need&&now-z.last>260)strike(z,Math.min(1,.5+f*1.5));
+    }
+  }
+  prev=cur;
+}
+
+function draw(){
+  const w=cv.width,h=cv.height,s=Math.min(w,h);
+  ctx.clearRect(0,0,w,h);
+  for(const z of zones){
+    const x=z.x*w,y=z.y*h;
+    const rr=z.r*w*.75;
+    z.hit*=.92;
+    const g=ctx.createRadialGradient(x,y-rr*.3,rr*.1,x,y,rr);
+    g.addColorStop(0,`rgba(${200+55*z.hit|0},${210+20*z.hit|0},${215-100*z.hit|0},${.35+.5*z.hit})`);
+    g.addColorStop(1,`rgba(60,75,80,${.25+.4*z.hit})`);
+    ctx.beginPath();ctx.ellipse(x,y,rr,rr,0,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+    ctx.lineWidth=2*devicePixelRatio+6*z.hit*devicePixelRatio;
+    ctx.strokeStyle=`rgba(255,179,71,${.25+.75*z.hit})`;ctx.stroke();
+    // motion meter ring
+    ctx.beginPath();ctx.arc(x,y,rr+6*devicePixelRatio,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,z.level*4));
+    ctx.strokeStyle='rgba(159,179,184,.6)';ctx.lineWidth=3*devicePixelRatio;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font=`600 ${Math.round(s*.035)}px Outfit,sans-serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(z.n,x,y);
+  }
+}
+
+function loop(){analyse();draw();requestAnimationFrame(loop)}
+
+$('start').onclick=async()=>{
+  initAudio();ac.resume();
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});
+    vid.srcObject=stream;await vid.play();running=true;
+    $('hint').style.display='none';$('start').textContent='Camera on';$('start').disabled=true;
+  }catch(e){
+    $('hint').innerHTML='<div><b>Camera not available</b>'+(e&&e.name==='NotAllowedError'?'Permission was denied. Allow the camera in your browser and try again.':'Open this page over https or localhost, in a browser with a webcam.')+' You can still tap the notes.</div>';
+  }
+};
+sel.onchange=layout;
+$('showCam').onchange=e=>vid.style.opacity=e.target.checked?.55:0;
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;
+  for(const z of zones){const rr=z.r*.75,dy=(py-z.y)*r.height/r.width;if((px-z.x)**2+dy**2<rr*rr){strike(z);break}}
+});
+layout();loop();
+}
+</script>
+</body>
+</html>
