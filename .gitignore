@@ -10,3 +10,4 @@ __pycache__
 .venv
 research/data_ext/
 data/xasset/
+briefs/
