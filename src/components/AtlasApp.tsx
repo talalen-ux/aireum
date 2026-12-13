@@ -14,10 +14,11 @@ import { HarvestView } from "./views/HarvestView";
 import { ConvictionView } from "./views/ConvictionView";
 import { AnalystView } from "./views/AnalystView";
 import { MacroView } from "./views/MacroView";
+import { CrossAssetView } from "./views/CrossAssetView";
 import { JournalView } from "./views/JournalView";
 import { SystemView } from "./views/SystemView";
 import { cn } from "./ui";
-import { Activity, BookOpen, Bot, Crosshair, Gauge, Globe2, HandCoins, Target, Layers, Radar, Sigma, TrendingUpDown, Waves, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, Bot, Crosshair, Gauge, Globe2, HandCoins, Scale, Target, Layers, Radar, Sigma, TrendingUpDown, Waves, type LucideIcon } from "lucide-react";
 
 const OptionsPanel = dynamic(() => import("./options/OptionsPanel"), { ssr: false });
 const TradeLab = dynamic(() => import("./trade-lab/TradeLab"), { ssr: false });
@@ -34,6 +35,7 @@ const NAV: { id: View; label: string; icon: LucideIcon; key: string }[] = [
   { id: "conviction", label: "High-Conviction", icon: Target, key: "c" },
   { id: "analyst", label: "Analyst", icon: Bot, key: "7" },
   { id: "macro", label: "Macro", icon: Globe2, key: "8" },
+  { id: "xasset", label: "Cross-Asset", icon: Scale, key: "x" },
   { id: "journal", label: "Journal", icon: BookOpen, key: "9" },
   { id: "system", label: "System", icon: Activity, key: "0" },
 ];
@@ -88,6 +90,7 @@ export default function AtlasApp() {
           {view === "tradelab" && <TradeLab asset={asset} markPrice={snap?.price ?? null} atr={snap?.atr5m ?? null} returns={snap?.returns1m} mode={mode} />}
           {view === "analyst" && <AnalystView />}
           {view === "macro" && <MacroView />}
+          {view === "xasset" && <CrossAssetView />}
           {view === "journal" && <JournalView />}
           {view === "system" && <SystemView engine={engine} />}
         </main>

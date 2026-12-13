@@ -9,3 +9,4 @@ __pycache__
 *.parquet
 .venv
 research/data_ext/
+data/xasset/

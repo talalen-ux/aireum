@@ -7,7 +7,7 @@ import type { Bar } from "../engine/bars";
 import type { DvolResult } from "../engine/dvol";
 import type { VixResult } from "../engine/eventstudy";
 
-export type View = "command" | "liquidity" | "flow" | "radar" | "technicals" | "harvest" | "conviction" | "options" | "tradelab" | "analyst" | "macro" | "journal" | "system";
+export type View = "command" | "liquidity" | "flow" | "radar" | "technicals" | "harvest" | "conviction" | "options" | "tradelab" | "analyst" | "macro" | "xasset" | "journal" | "system";
 
 interface State {
   asset: Asset;
@@ -23,6 +23,8 @@ interface State {
   vix: VixResult | null;
   error: string | null;
   lastSnapAt: number;
+  /** As-of date for daily cross-asset research (YYYY-MM-DD); null means latest. Independent of tick replay. */
+  asOf: string | null;
   setAsset(a: Asset): void;
   setMode(m: DataMode): void;
   setView(v: View): void;
@@ -30,6 +32,7 @@ interface State {
   ingest(s: EngineSnapshot): void;
   reset(): void;
   setError(e: string | null): void;
+  setAsOf(d: string | null): void;
 }
 
 export const useAtlas = create<State>((set, get) => ({
@@ -46,11 +49,13 @@ export const useAtlas = create<State>((set, get) => ({
   vix: null,
   error: null,
   lastSnapAt: 0,
+  asOf: null,
   setAsset: (asset) => set({ asset }),
   setMode: (mode) => set({ mode }),
   setView: (view) => set({ view }),
   setChartTf: (chartTf) => set({ chartTf }),
   setError: (error) => set({ error }),
+  setAsOf: (asOf) => set({ asOf }),
   reset: () => set({ snap: null, chartBars: {}, bars1m: [], heat: [], heatStep: 0, dvol: null, vix: null, error: null }),
   ingest: (s) => {
     const st = get();

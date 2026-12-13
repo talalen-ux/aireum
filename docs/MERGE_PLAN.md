@@ -1,6 +1,6 @@
 # Merging ATLAS (aireum) and Master Terminal into one terminal
 
-Status: **plan only.** Nothing has been moved yet.
+Status: **in progress.** Steps 1–2 are done (Cross-Asset view: as-of date, DEFCON, relative value, ratio inspector). Next: Sector Matrix.
 
 ## The two codebases
 
@@ -54,8 +54,8 @@ Fractal DNA, Atom Valuation, Conditional Scenarios and Asymmetry Scanner all dis
 
 ## Suggested order
 
-1. Add the data files and an as-of date to the store (foundation for the rest).
-2. DEFCON + Relative Value (small, pure maths, quick wins).
+1. ✅ Add the data files and an as-of date to the store (foundation for the rest). Data is fetched at runtime by `/api/xasset`; the local import is gitignored.
+2. ✅ DEFCON + Relative Value (small, pure maths, quick wins). Parity-checked against the original JS on 41 dates: identical results.
 3. Sector Matrix on the existing Hyperliquid adapter.
 4. Holder Supply + `/api/onchain` route.
 5. Observatory, structure panels, and the merged Track Record.

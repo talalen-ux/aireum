@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { Spark } from "../charts/Spark";
 import { Card, fmt, ProvTag, Unavailable } from "../ui";
+import { useAtlas } from "@/lib/state/store";
+import { useXasset } from "@/lib/xasset/useXasset";
+import { DefconCard } from "./CrossAssetView";
 
 interface Series { id: string; name: string; units: string; channel: string; source?: string; observations?: { date: string; value: number }[]; error?: string }
 type Stable = { status: "ok"; points: { t: number; usd: number }[] } | { status: "unavailable"; reason: string } | null;
@@ -10,6 +13,8 @@ type Stable = { status: "ok"; points: { t: number; usd: number }[] } | { status:
 export function MacroView() {
   const [macro, setMacro] = useState<{ series?: Series[]; error?: string; asOf?: string } | null>(null);
   const [stable, setStable] = useState<Stable>(null);
+  const xasset = useXasset();
+  const asOf = useAtlas((s) => s.asOf);
 
   useEffect(() => {
     fetch("/api/macro").then(async (r) => setMacro(await r.json())).catch((e) => setMacro({ error: (e as Error).message }));
@@ -28,6 +33,7 @@ export function MacroView() {
 
   return (
     <div className="space-y-3">
+      {xasset?.markets && <DefconCard markets={xasset.markets} asOf={asOf} />}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {macro?.series ? macro.series.map((x) => {
           const o = x.observations ?? [];

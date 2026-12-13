@@ -11,7 +11,7 @@ It separates **observed** facts, **modeled** estimates and **inferred** intent e
 ```bash
 npm install
 npm run dev          # http://localhost:3000
-npm test             # 105 unit/integration tests (vitest); research: 10 pytest tests
+npm test             # 116 unit/integration tests (vitest); research: 10 pytest tests
 npm run build        # production build
 ```
 
@@ -26,7 +26,7 @@ Optional server environment variables:
 | `ANTHROPIC_API_KEY` | Free-form AI analyst (`/api/analyst`, Claude Opus 5.5, grounded only on the computed snapshot; server-side refusal fallback enabled) |
 | `FRED_API_KEY` | Macro panel: US 10Y, real yields, broad USD, Nasdaq, HY spreads, breakevens |
 
-Keyboard: `1`–`0` switch views; `t` opens VIX 2B · Gann, `h` opens Profit Harvesting, `c` opens High-Conviction.
+Keyboard: `1`–`0` switch views; `t` opens VIX 2B · Gann, `h` opens Profit Harvesting, `c` opens High-Conviction, `x` opens Cross-Asset.
 
 ## What's inside
 
@@ -43,6 +43,7 @@ Keyboard: `1`–`0` switch views; `t` opens VIX 2B · Gann, `h` opens Profit Har
 | Options | `src/lib/options/`, `src/components/options/` | Deribit chain, Black-Scholes greeks and IV solver, dealer GEX by strike under explicit assumptions, zero-gamma, vanna/charm, max pain (not a magnet), term structure, 25Δ risk reversal. |
 | AI analyst | `src/lib/analyst/`, `src/app/api/analyst/` | Deterministic answers built only from computed observations: observation → interpretation → counterargument → implications → invalidation → confidence. An optional LLM mode is grounded on the same snapshot. |
 | Journal | `src/lib/journal/` | Forecast calibration (Brier score, reliability chart) and discipline badges. Rewards calibration and process, never PnL, leverage or frequency. |
+| Cross-Asset (from Master Terminal) | `src/lib/xasset/`, `src/app/api/xasset/`, `src/components/views/CrossAssetView.tsx` | Daily research across crypto, S&P 500, Nasdaq, WTI, EUR/USD, US 10Y, VIX and stablecoin supply, with an **as-of date** that cuts every series (separate from tick replay). DEFCON macro-stress heuristic (also on Macro), relative-value ranking by 252-observation ratio percentile, ratio inspector, and per-series provenance. The route fetches FRED, Cboe, Binance and DefiLlama at runtime; `scripts/import_masterterminal.py` makes an optional local fallback in `data/xasset/` (gitignored, because FRED and Cboe carry redistribution terms). |
 | Research | `research/` | Python walk-forward validation with purge/embargo, realistic costs, baselines, calibration and deflated Sharpe. See `research/README.md` for honest current results. |
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the data flow, the integrity guarantees and the production path (Go/Rust ingestion → Kafka → ClickHouse).
