@@ -1,6 +1,6 @@
 # Merging ATLAS (aireum) and Master Terminal into one terminal
 
-Status: **in progress.** Steps 1–2 are done (Cross-Asset view: as-of date, DEFCON, relative value, ratio inspector). Next: Sector Matrix.
+Status: **in progress.** Steps 1–2 are done (Cross-Asset view: as-of date, DEFCON, relative value, ratio inspector). Thesis Finder added (new, not from either repo). Next: Sector Matrix, which can reuse `src/lib/hyperliquid/universe.ts`.
 
 ## The two codebases
 
