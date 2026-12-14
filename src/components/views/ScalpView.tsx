@@ -57,7 +57,7 @@ export function ScalpView() {
     const out: Record<string, Reading> = {};
     for (const m of s.markets) for (const h of HORIZONS) {
       const k = key(m.coin, h.id), t = s.models[k], cs = s.candles[k];
-      const price = s.candles[key(m.coin, "1m")]?.at(-1)?.c ?? cs?.at(-1)?.c;
+      const price = s.quotes[m.coin]?.mid ?? s.candles[key(m.coin, "1m")]?.at(-1)?.c ?? cs?.at(-1)?.c;
       if (!t || !cs?.length || !price) continue;
       const x = liveFeatures(cs, price, now, h.ms);
       if (x) out[k] = { p: predict(t.model, x), t, x };
@@ -71,7 +71,9 @@ export function ScalpView() {
 
   const coin = sel ?? s.markets[0]?.coin ?? null;
   const market = s.markets.find((m) => m.coin === coin);
-  const price = coin ? s.candles[key(coin, "1m")]?.at(-1)?.c ?? market?.mark ?? 0 : 0;
+  const quote = coin ? s.quotes[coin] : undefined;
+  const price = coin ? quote?.mid ?? s.candles[key(coin, "1m")]?.at(-1)?.c ?? market?.mark ?? 0 : 0;
+  const feedAge = quote ? Math.max(0, now - quote.recv) : null;
   const pos = coin ? s.book.positions[coin] : undefined;
   const cur = coin ? readings[key(coin, hz)] : undefined;
   const stepUsd = (s.book.equity * s.stepPct) / 100;
@@ -79,7 +81,7 @@ export function ScalpView() {
   const px = s.prices();
   const liq = coin ? liquidationPrice(s.book, coin, px) : null;
   const mUsed = marginUsed(s.book), mAvail = marginAvailable(s.book, px);
-  const uTotal = Object.values(s.book.positions).reduce((sum, p) => sum + unrealized(p, s.candles[key(p.coin, "1m")]?.at(-1)?.c ?? 0), 0);
+  const uTotal = Object.values(s.book.positions).reduce((sum, p) => sum + unrealized(p, s.quotes[p.coin]?.mid ?? s.candles[key(p.coin, "1m")]?.at(-1)?.c ?? 0), 0);
   const edges = Object.values(readings).filter((r) => r.t.ev.verdict === "edge").length;
 
   useEffect(() => {
@@ -127,7 +129,7 @@ export function ScalpView() {
             </thead>
             <tbody>
               {s.markets.map((m) => {
-                const px = s.candles[key(m.coin, "1m")]?.at(-1)?.c ?? m.mark;
+                const px = s.quotes[m.coin]?.mid ?? s.candles[key(m.coin, "1m")]?.at(-1)?.c ?? m.mark;
                 const p = s.book.positions[m.coin];
                 return (
                   <tr key={m.coin} onClick={() => setSel(m.coin)} className={cn("cursor-pointer border-b border-line/50 hover:bg-line/20", coin === m.coin && "bg-line/30")}>
@@ -156,7 +158,8 @@ export function ScalpView() {
 
         {coin && market && (
           <div className="flex flex-col gap-3">
-            <Card title={`${market.name}${market.dex ? ` · ${market.dex}` : ""}`} subtitle={`${fmt.px(price)} · ${market.group}`}>
+            <Card title={`${market.name}${market.dex ? ` · ${market.dex}` : ""}`} subtitle={`${fmt.px(price)} · ${market.group}`}
+              right={quote ? <span className={cn("text-[11px] tnum", feedAge !== null && feedAge > 5000 ? "text-warn" : "text-dim")} title={`bid ${fmt.px(quote.bid)} · ask ${fmt.px(quote.ask)} · exchange time ${new Date(quote.t).toLocaleTimeString()}`}>{quote.bid !== quote.ask ? `${fmt.px(quote.bid)} / ${fmt.px(quote.ask)}` : "mid"} · {feedAge !== null && feedAge < 1000 ? "live" : `${((feedAge ?? 0) / 1000).toFixed(0)}s old`}</span> : <span className="text-[11px] text-mute">waiting for quotes…</span>}>
               <div className="mb-2 flex gap-1">
                 {HORIZONS.map((h) => (
                   <button key={h.id} type="button" onClick={() => setHz(h.id)} className={cn("rounded px-2 py-0.5 text-[11px] cursor-pointer", hz === h.id ? "bg-line text-fg" : "text-dim hover:text-fg")}>{h.label}</button>

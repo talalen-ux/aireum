@@ -38,8 +38,12 @@ function loadJson<T>(k: string, fallback: T): T {
 }
 function saveJson(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full */ } }
 
+export interface Quote { bid: number; ask: number; mid: number; /** exchange time of the quote, ms */ t: number; /** when it arrived here, ms */ recv: number }
+
 interface State {
   markets: HlMarket[];
+  /** Best bid/offer per market from the bbo stream (or allMids when polling). */
+  quotes: Record<string, Quote>;
   models: Record<string, Trained>;
   candles: Record<string, Candle[]>;
   progress: { done: number; total: number };
@@ -80,6 +84,18 @@ export const useScalp = create<State>((set, get) => {
     return { candles: { ...st.candles, [k]: next } };
   });
 
+  // quotes arrive many times a second per market; buffer and flush to state four times a second
+  const pending: Record<string, Quote> = {};
+  let flushTimer: ReturnType<typeof setTimeout> | null = null;
+  const pushQuote = (coin: string, q: Quote) => {
+    pending[coin] = q;
+    if (!flushTimer) flushTimer = setTimeout(() => {
+      flushTimer = null;
+      const batch = { ...pending }; for (const k of Object.keys(pending)) delete pending[k];
+      set((st) => ({ quotes: { ...st.quotes, ...batch } }));
+    }, 250);
+  };
+
   function connect(markets: HlMarket[]) {
     let sock: WebSocket;
     try { sock = new WebSocket(WS); } catch { poll(markets); return; }
@@ -87,12 +103,22 @@ export const useScalp = create<State>((set, get) => {
     let alive = false;
     sock.onopen = () => {
       alive = true; set({ ws: "live" });
-      for (const m of markets) for (const h of HORIZONS) sock.send(JSON.stringify({ method: "subscribe", subscription: { type: "candle", coin: m.coin, interval: h.id } }));
+      for (const m of markets) {
+        sock.send(JSON.stringify({ method: "subscribe", subscription: { type: "bbo", coin: m.coin } }));
+        for (const h of HORIZONS) sock.send(JSON.stringify({ method: "subscribe", subscription: { type: "candle", coin: m.coin, interval: h.id } }));
+      }
     };
     sock.onmessage = (ev) => {
       try {
         const msg = JSON.parse(ev.data as string) as { channel?: string; data?: Record<string, unknown> };
-        if (msg.channel !== "candle" || !msg.data) return;
+        if (!msg.data) return;
+        if (msg.channel === "bbo") {
+          const d = msg.data as { coin?: string; time?: number; bbo?: [{ px?: string } | null, { px?: string } | null] };
+          const bid = Number(d.bbo?.[0]?.px), ask = Number(d.bbo?.[1]?.px);
+          if (d.coin && bid > 0 && ask > 0) pushQuote(d.coin, { bid, ask, mid: (bid + ask) / 2, t: Number(d.time) || Date.now(), recv: Date.now() });
+          return;
+        }
+        if (msg.channel !== "candle") return;
         const [c] = parseCandles([msg.data]);
         const h = msg.data.i as HorizonId, coin = msg.data.s as string;
         if (c && coin && HORIZONS.some((x) => x.id === h)) upsert(coin, h, c);
@@ -113,10 +139,22 @@ export const useScalp = create<State>((set, get) => {
       setTimeout(tick, 400);
     };
     tick();
+    const dexes = [...new Set(markets.map((m) => m.dex))];
+    const mids = async () => { // one allMids call per dex each second: mid prices only, no bid/ask
+      const now = Date.now();
+      for (const dex of dexes) {
+        try {
+          const r = (await info(dex ? { type: "allMids", dex } : { type: "allMids" })) as Record<string, string>;
+          for (const m of markets) { const px = Number(r[m.coin]); if (px > 0) pushQuote(m.coin, { bid: px, ask: px, mid: px, t: now, recv: now }); }
+        } catch { /* next second */ }
+      }
+      setTimeout(mids, 1000);
+    };
+    mids();
   }
 
   return {
-    markets: [], models: {}, candles: {}, progress: { done: 0, total: 0 }, started: false, ws: "off", error: null,
+    markets: [], quotes: {}, models: {}, candles: {}, progress: { done: 0, total: 0 }, started: false, ws: "off", error: null,
     book: paper.book, stepPct: paper.stepPct, leverage: paper.leverage, notice: null,
 
     async start() {
@@ -176,7 +214,7 @@ export const useScalp = create<State>((set, get) => {
     setLeverage(v) { if (v >= 1 && v <= 50) { set({ leverage: Math.round(v * 2) / 2 }); savePaper(); } },
     prices() {
       const out: Record<string, number> = {};
-      for (const m of get().markets) { const c = get().candles[key(m.coin, "1m")]?.at(-1)?.c; out[m.coin] = c && c > 0 ? c : m.mark; }
+      for (const m of get().markets) { const q = get().quotes[m.coin]?.mid, c = get().candles[key(m.coin, "1m")]?.at(-1)?.c; out[m.coin] = q && q > 0 ? q : c && c > 0 ? c : m.mark; }
       return out;
     },
     order(coin, side, price, pUp, horizon) {
