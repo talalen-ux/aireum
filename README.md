@@ -11,7 +11,7 @@ It separates **observed** facts, **modeled** estimates and **inferred** intent e
 ```bash
 npm install
 npm run dev          # http://localhost:3000
-npm test             # 173 unit/integration tests (vitest); research: 10 pytest tests
+npm test             # 178 unit/integration tests (vitest); research: 10 pytest tests
 npm run build        # production build
 ```
 

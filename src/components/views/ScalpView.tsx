@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { contributions, FEATURES, HORIZONS, liveFeatures, predict, type HorizonId } from "@/lib/scalp/model";
-import { unrealized } from "@/lib/scalp/paper";
+import { liquidationPrice, marginAvailable, marginUsed, unrealized } from "@/lib/scalp/paper";
 import { key, TOP_N, useScalp, type Trained } from "@/lib/scalp/store";
 import { Badge, Card, cn, fmt } from "../ui";
 
@@ -75,6 +75,10 @@ export function ScalpView() {
   const pos = coin ? s.book.positions[coin] : undefined;
   const cur = coin ? readings[key(coin, hz)] : undefined;
   const stepUsd = (s.book.equity * s.stepPct) / 100;
+  const lev = Math.min(s.leverage, market?.maxLeverage ?? 1);
+  const px = s.prices();
+  const liq = coin ? liquidationPrice(s.book, coin, px) : null;
+  const mUsed = marginUsed(s.book), mAvail = marginAvailable(s.book, px);
   const uTotal = Object.values(s.book.positions).reduce((sum, p) => sum + unrealized(p, s.candles[key(p.coin, "1m")]?.at(-1)?.c ?? 0), 0);
   const edges = Object.values(readings).filter((r) => r.t.ev.verdict === "edge").length;
 
@@ -186,11 +190,14 @@ export function ScalpView() {
               ) : <div className="text-[12px] text-dim">{s.progress.done < s.progress.total ? "Training this market…" : "Not enough history on this interval to test a model (needs about 300 candles), so no reading is shown."}</div>}
             </Card>
 
-            <Card title="Scale in (paper)" subtitle="Practice account: fills at the live price with Hyperliquid's 0.045% taker fee. No real orders are sent. Each fill records the probability at that moment so you can see later whether adding on high readings paid.">
+            <Card title="Scale in (paper)" subtitle="Practice account with cross margin: each step commits that share of equity as margin at your leverage (capped at the market maximum), fills at the live price with the 0.045% taker fee, pays hourly funding, and is liquidated when the account falls below maintenance. No real orders are sent. Each fill records the probability at that moment.">
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-dim">
                 <label>equity $<input type="number" value={Math.round(s.book.equity)} onChange={(e) => s.setEquity(Number(e.target.value))} className="ml-1 w-24 rounded border border-line bg-bg px-1 py-0.5 text-fg" /></label>
-                <label>step<input type="number" step="0.5" value={s.stepPct} onChange={(e) => s.setStep(Number(e.target.value))} className="ml-1 w-14 rounded border border-line bg-bg px-1 py-0.5 text-fg" />% = {fmt.usd(stepUsd)}</label>
+                <label>step<input type="number" step="0.5" value={s.stepPct} onChange={(e) => s.setStep(Number(e.target.value))} className="ml-1 w-14 rounded border border-line bg-bg px-1 py-0.5 text-fg" />% margin</label>
+                <label>leverage<input type="number" step="0.5" min={1} max={50} value={s.leverage} onChange={(e) => s.setLeverage(Number(e.target.value))} className="ml-1 w-14 rounded border border-line bg-bg px-1 py-0.5 text-fg" />x</label>
+                <span className="tnum">= {fmt.usd(stepUsd)} margin × {lev}x = <span className="text-fg">{fmt.usd(stepUsd * lev)}</span> notional{market && s.leverage > market.maxLeverage ? <span className="text-warn"> (max {market.maxLeverage}x on {market.name})</span> : null}</span>
               </div>
+              {s.notice && <div className="mt-1 text-[11px] text-warn">{s.notice}</div>}
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => s.order(coin, "long", price, cur?.p ?? null, hz)} className="rounded bg-bull/20 py-2 font-medium text-bull hover:bg-bull/30 cursor-pointer">+{s.stepPct}% Long <span className="text-[10px] opacity-70">⇧L</span></button>
                 <button type="button" onClick={() => s.order(coin, "short", price, cur?.p ?? null, hz)} className="rounded bg-bear/20 py-2 font-medium text-bear hover:bg-bear/30 cursor-pointer">+{s.stepPct}% Short <span className="text-[10px] opacity-70">⇧S</span></button>
@@ -203,9 +210,11 @@ export function ScalpView() {
                     <span className={pos.size > 0 ? "text-bull" : "text-bear"}>{pos.size > 0 ? "LONG" : "SHORT"} {fmt.usd(Math.abs(pos.size) * price)}</span>
                     <span className="text-dim">avg entry {fmt.px(pos.entry)}</span>
                     <span className={unrealized(pos, price) >= 0 ? "text-bull" : "text-bear"}>{fmt.usd(unrealized(pos, price))} ({((100 * unrealized(pos, price)) / s.book.equity).toFixed(2)}% of equity)</span>
+                    <span className="text-dim">{pos.lev}x · margin {fmt.usd((Math.abs(pos.size) * pos.entry) / pos.lev)}</span>
+                    <span className={liq && Math.abs(liq / price - 1) < 0.05 ? "text-warn" : "text-dim"}>liq {liq ? `${fmt.px(liq)} (${(100 * Math.abs(liq / price - 1)).toFixed(1)}% away)` : "none"}</span>
                   </div>
                 ) : <span className="text-dim">Flat in {market.name}.</span>}
-                <div className="mt-1 text-[11px] text-mute">Account: equity {fmt.usd(s.book.equity)} · open PnL {fmt.usd(uTotal)} · realised {fmt.usd(s.book.realized)} · fees {fmt.usd(s.book.fees)} <button type="button" onClick={s.resetBook} className="ml-1 underline cursor-pointer">reset</button></div>
+                <div className="mt-1 text-[11px] text-mute">Account: equity {fmt.usd(s.book.equity)} · open PnL {fmt.usd(uTotal)} · margin used {fmt.usd(mUsed)} · available {fmt.usd(mAvail)} · realised {fmt.usd(s.book.realized)} · fees {fmt.usd(s.book.fees)} · funding {fmt.usd(s.book.funding)}{s.book.liquidations ? <span className="text-bear"> · liquidated {s.book.liquidations}×</span> : null} <button type="button" onClick={s.resetBook} className="ml-1 underline cursor-pointer">reset</button></div>
               </div>
               {s.book.fills.length > 0 && (
                 <table className="mt-2 w-full text-[11px] tnum">
@@ -214,7 +223,7 @@ export function ScalpView() {
                     {s.book.fills.slice(0, 8).map((f, i) => (
                       <tr key={i}>
                         <td className="text-dim">{new Date(f.ts).toLocaleTimeString()}</td>
-                        <td className={f.side === "long" ? "text-bull" : "text-bear"}>{f.side === "long" ? "buy" : "sell"} {f.coin.split(":").at(-1)} {fmt.usd(f.notional)}</td>
+                        <td className={f.side === "long" ? "text-bull" : "text-bear"}>{f.kind === "liquidation" ? "LIQ " : ""}{f.side === "long" ? "buy" : "sell"} {f.coin.split(":").at(-1)} {fmt.usd(f.notional)}</td>
                         <td className="text-right">{fmt.px(f.price)}</td>
                         <td className="text-right text-dim">{f.pUp === null ? "—" : `${Math.round(f.pUp * 100)}% ${f.horizon}`}</td>
                         <td className={cn("text-right", f.realized > 0 ? "text-bull" : f.realized < 0 ? "text-bear" : "text-mute")}>{f.realized ? fmt.usd(f.realized) : ""}</td>

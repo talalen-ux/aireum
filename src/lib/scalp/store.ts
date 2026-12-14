@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { loadUniverse, type HlMarket } from "../hyperliquid/universe";
 import { parseCandles, type Candle } from "../turns/core";
 import { dataset, HORIZONS, walkForward, type Evaluation, type HorizonId, type Logit } from "./model";
-import { close as closePos, newBook, trade, type Book, type Side } from "./paper";
+import { accrueFunding, close as closePos, liquidateIfNeeded, maintenanceRatio, newBook, trade, type Book, type Side } from "./paper";
 
 const INFO = "https://api.hyperliquid.xyz/info";
 const WS = "wss://api.hyperliquid.xyz/ws";
@@ -47,10 +47,18 @@ interface State {
   ws: "off" | "connecting" | "live" | "polling";
   error: string | null;
   book: Book;
+  /** Share of equity committed as margin per step. */
   stepPct: number;
+  /** Account leverage; capped per market at its maximum. */
+  leverage: number;
+  /** Why the last order was refused, if it was. */
+  notice: string | null;
   start(): Promise<void>;
   setEquity(v: number): void;
   setStep(v: number): void;
+  setLeverage(v: number): void;
+  /** Last 1-minute close per coin, for margin and liquidation maths. */
+  prices(): Record<string, number>;
   order(coin: string, side: Side, price: number, pUp: number | null, horizon: HorizonId | null): void;
   reduce(coin: string, price: number, pUp: number | null, horizon: HorizonId | null): void;
   flatten(coin: string, price: number, pUp: number | null, horizon: HorizonId | null): void;
@@ -58,8 +66,10 @@ interface State {
 }
 
 export const useScalp = create<State>((set, get) => {
-  const paper = typeof window === "undefined" ? { book: newBook(), stepPct: 1 } : loadJson(PAPER_KEY, { book: newBook(), stepPct: 1 });
-  const savePaper = () => saveJson(PAPER_KEY, { book: get().book, stepPct: get().stepPct });
+  const stored = typeof window === "undefined" ? {} : loadJson<Partial<{ book: Book; stepPct: number; leverage: number }>>(PAPER_KEY, {});
+  const paper = { book: { ...newBook(), ...(stored.book ?? {}) }, stepPct: stored.stepPct ?? 1, leverage: stored.leverage ?? 5 };
+  for (const p of Object.values(paper.book.positions)) { p.lev ??= paper.leverage; p.mm ??= maintenanceRatio(10); } // books saved before margin existed
+  const savePaper = () => saveJson(PAPER_KEY, { book: get().book, stepPct: get().stepPct, leverage: get().leverage });
   const setBook = (book: Book) => { set({ book }); savePaper(); };
 
   /** Merges a candle update into the kept window for coin/horizon. */
@@ -107,7 +117,7 @@ export const useScalp = create<State>((set, get) => {
 
   return {
     markets: [], models: {}, candles: {}, progress: { done: 0, total: 0 }, started: false, ws: "off", error: null,
-    book: paper.book, stepPct: paper.stepPct,
+    book: paper.book, stepPct: paper.stepPct, leverage: paper.leverage, notice: null,
 
     async start() {
       if (get().started) return;
@@ -119,6 +129,19 @@ export const useScalp = create<State>((set, get) => {
         for (const [k, t] of Object.entries(cached)) if (Date.now() - t.trainedAt < MODEL_TTL[k.split("|")[1] as HorizonId]) fresh[k] = t;
         set({ markets, models: fresh, progress: { done: 0, total: markets.length * HORIZONS.length } });
         connect(markets);
+        // funding accrues hourly on Hyperliquid; charge it pro rata each minute and check maintenance
+        let lastTick = Date.now();
+        setInterval(async () => {
+          const now = Date.now(), hours = (now - lastTick) / 3_600_000; lastTick = now;
+          const px = get().prices();
+          const rates = Object.fromEntries(get().markets.map((m) => [m.coin, m.funding]));
+          let b = accrueFunding(get().book, rates, px, hours);
+          b = liquidateIfNeeded(b, px, now);
+          if (b !== get().book) setBook(b);
+          if (Math.floor(now / 600_000) !== Math.floor((now - 60_000) / 600_000)) { // refresh funding rates every 10 minutes
+            try { const fresh = (await loadUniverse()).slice(0, TOP_N); if (fresh.length) set({ markets: fresh }); } catch { /* keep the old rates */ }
+          }
+        }, 60_000);
         const jobs = markets.flatMap((m) => HORIZONS.map((h) => ({ coin: m.coin, h: h.id })));
         let next = 0;
         const worker = async () => {
@@ -150,17 +173,27 @@ export const useScalp = create<State>((set, get) => {
 
     setEquity(v) { if (v > 0) setBook({ ...get().book, equity: v }); },
     setStep(v) { if (v > 0 && v <= 100) { set({ stepPct: v }); savePaper(); } },
+    setLeverage(v) { if (v >= 1 && v <= 50) { set({ leverage: Math.round(v * 2) / 2 }); savePaper(); } },
+    prices() {
+      const out: Record<string, number> = {};
+      for (const m of get().markets) { const c = get().candles[key(m.coin, "1m")]?.at(-1)?.c; out[m.coin] = c && c > 0 ? c : m.mark; }
+      return out;
+    },
     order(coin, side, price, pUp, horizon) {
-      const b = get().book;
-      setBook(trade(b, coin, side, (b.equity * get().stepPct) / 100, price, Date.now(), pUp, horizon));
+      const b = get().book, m = get().markets.find((x) => x.coin === coin);
+      const lev = Math.min(get().leverage, m?.maxLeverage ?? 1);
+      const notional = (b.equity * get().stepPct * lev) / 100; // step% of equity as margin, times leverage
+      const next = trade(b, coin, side, notional, price, Date.now(), pUp, horizon, { lev: get().leverage, maxLeverage: m?.maxLeverage ?? 1, prices: get().prices() });
+      if (next.reason) { set({ notice: `Order refused: ${next.reason}.` }); return; }
+      set({ notice: null }); setBook(next);
     },
     reduce(coin, price, pUp, horizon) {
       const b = get().book, pos = b.positions[coin];
       if (!pos) return;
-      const notional = Math.min((b.equity * get().stepPct) / 100, Math.abs(pos.size) * price);
+      const notional = Math.min((b.equity * get().stepPct * pos.lev) / 100, Math.abs(pos.size) * price);
       setBook(trade(b, coin, pos.size > 0 ? "short" : "long", notional, price, Date.now(), pUp, horizon));
     },
     flatten(coin, price, pUp, horizon) { setBook(closePos(get().book, coin, price, Date.now(), pUp, horizon)); },
-    resetBook() { setBook(newBook(get().book.equity)); },
+    resetBook() { set({ notice: null }); setBook(newBook(get().book.equity)); },
   };
 });

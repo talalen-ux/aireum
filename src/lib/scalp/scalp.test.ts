@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Candle } from "../turns/core";
 import { EDGE_Z, FEATURES, WARMUP, dataset, features, fit, liveFeatures, predict, walkForward } from "./model";
-import { TAKER_FEE, close, newBook, trade, unrealized } from "./paper";
+import { TAKER_FEE, accountValue, accrueFunding, close, liquidateIfNeeded, liquidationPrice, maintenanceRatio, maintenanceTotal, marginAvailable, marginUsed, newBook, trade, unrealized } from "./paper";
 
 // deterministic pseudo-random numbers
 function rng(seed: number) {
@@ -140,5 +140,56 @@ describe("paper book", () => {
     const b = newBook();
     expect(trade(b, "BTC", "long", 0, 100, 1)).toBe(b);
     expect(close(b, "BTC", 100, 1)).toBe(b);
+  });
+});
+
+describe("paper margin", () => {
+  const opts = { lev: 10, maxLeverage: 40, prices: { BTC: 100 } };
+
+  it("commits notional / leverage as margin and refuses what the account cannot back", () => {
+    let b = trade(newBook(100), "BTC", "long", 500, 100, 1, null, null, opts); // $500 at 10x → $50 margin
+    expect(b.positions.BTC.lev).toBe(10);
+    expect(b.positions.BTC.mm).toBeCloseTo(1 / 80, 12);
+    expect(marginUsed(b)).toBeCloseTo(50, 9);
+    expect(marginAvailable(b, { BTC: 100 })).toBeCloseTo(100 - 500 * TAKER_FEE - 50, 9);
+    const refused = trade(b, "BTC", "long", 600, 100, 2, null, null, opts); // needs $60, has ~$49.78
+    expect(refused.reason).toMatch(/margin/);
+    expect(refused.positions.BTC.size).toBeCloseTo(5, 12);
+  });
+
+  it("caps leverage at the market maximum", () => {
+    const b = trade(newBook(1000), "HYPE", "short", 100, 10, 1, null, null, { lev: 25, maxLeverage: 10 });
+    expect(b.positions.HYPE.lev).toBe(10);
+    expect(maintenanceRatio(10)).toBe(0.05);
+  });
+
+  it("puts the liquidation price where account value meets maintenance", () => {
+    const b = trade(newBook(100), "BTC", "long", 1000, 100, 1, null, null, { lev: 10, maxLeverage: 40, fee: 0 });
+    const liq = liquidationPrice(b, "BTC", { BTC: 100 })!;
+    expect(liq).toBeCloseTo(900 / (10 * (1 - 1 / 80)), 6);
+    expect(accountValue(b, { BTC: liq })).toBeCloseTo(maintenanceTotal(b, { BTC: liq }), 6);
+    const s = trade(newBook(100), "BTC", "short", 1000, 100, 1, null, null, { lev: 10, maxLeverage: 40, fee: 0 });
+    const liqS = liquidationPrice(s, "BTC", { BTC: 100 })!;
+    expect(liqS).toBeCloseTo(1100 / (10 * (1 + 1 / 80)), 6);
+    expect(liquidationPrice(trade(newBook(10_000), "BTC", "long", 100, 100, 1, null, null, opts), "BTC", { BTC: 100 })).toBeNull();
+  });
+
+  it("charges funding to longs when the rate is positive", () => {
+    const b = trade(newBook(1000), "ETH", "long", 1000, 100, 1, null, null, { lev: 5, maxLeverage: 25 });
+    const after = accrueFunding(b, { ETH: 0.0001 }, { ETH: 100 }, 2); // 1 bp/h for 2 h on $1000
+    expect(after.funding).toBeCloseTo(0.2, 9);
+    expect(after.equity).toBeCloseTo(b.equity - 0.2, 9);
+    const short = accrueFunding(trade(newBook(1000), "ETH", "short", 1000, 100, 1, null, null, { lev: 5, maxLeverage: 25 }), { ETH: 0.0001 }, { ETH: 100 }, 2);
+    expect(short.funding).toBeCloseTo(-0.2, 9);
+  });
+
+  it("liquidates everything once maintenance is breached", () => {
+    const b = trade(newBook(100), "BTC", "long", 1000, 100, 1, null, null, { lev: 10, maxLeverage: 40, fee: 0 });
+    expect(liquidateIfNeeded(b, { BTC: 95 }, 2)).toBe(b);
+    const gone = liquidateIfNeeded(b, { BTC: 90 }, 2);
+    expect(gone.positions.BTC).toBeUndefined();
+    expect(gone.liquidations).toBe(1);
+    expect(gone.fills[0].kind).toBe("liquidation");
+    expect(gone.equity).toBeLessThan(10);
   });
 });

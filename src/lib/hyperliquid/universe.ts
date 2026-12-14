@@ -20,6 +20,8 @@ export interface HlMarket {
   volume24hUsd: number;
   funding: number;
   oiUsd: number;
+  /** Maximum leverage Hyperliquid allows on this market. */
+  maxLeverage: number;
 }
 
 const SETS: Record<string, string[]> = {
@@ -60,13 +62,13 @@ export function parseUniverse(payload: unknown, dex = ""): HlMarket[] {
   if (!Array.isArray(payload) || !Array.isArray(payload[1]) || !Array.isArray(payload[0]?.universe)) return [];
   const ctxs = payload[1] as Record<string, unknown>[];
   const out: HlMarket[] = [];
-  (payload[0].universe as { name?: string; isDelisted?: boolean }[]).forEach((u, i) => {
+  (payload[0].universe as { name?: string; isDelisted?: boolean; maxLeverage?: number }[]).forEach((u, i) => {
     const c = ctxs[i];
     if (!u?.name || u.isDelisted || !c) return;
     const mark = Number(c.markPx ?? c.midPx), prev = Number(c.prevDayPx), volume = Number(c.dayNtlVlm);
     if (!(mark > 0) || !(volume > 0)) return;
     const coin = dex && !u.name.includes(":") ? `${dex}:${u.name}` : u.name;
-    out.push({ ...classify(coin), mark, change24hPct: prev > 0 ? 100 * (mark / prev - 1) : null, volume24hUsd: volume, funding: Number(c.funding), oiUsd: Number(c.openInterest) * mark });
+    out.push({ ...classify(coin), mark, change24hPct: prev > 0 ? 100 * (mark / prev - 1) : null, volume24hUsd: volume, funding: Number(c.funding), oiUsd: Number(c.openInterest) * mark, maxLeverage: Number(u.maxLeverage) > 0 ? Number(u.maxLeverage) : 1 });
   });
   return out;
 }

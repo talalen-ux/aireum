@@ -58,7 +58,7 @@ describe("funding", () => {
 
 describe("filters", () => {
   const m = (coin: string, assetClass: HlMarket["assetClass"], volume: number, oi: number, group = "x"): HlMarket =>
-    ({ coin, dex: "", name: coin, group, assetClass, mark: 1, change24hPct: 0, volume24hUsd: volume, funding: 0, oiUsd: oi });
+    ({ coin, dex: "", name: coin, group, assetClass, mark: 1, change24hPct: 0, volume24hUsd: volume, funding: 0, oiUsd: oi, maxLeverage: 10 });
   const rows = [m("BTC", "Crypto", 2e9, 2e9, "Crypto majors"), m("xyz:GOLD", "Commodities", 3e6, 2e8), m("TINY", "Crypto", 5e5, 1e6)];
 
   it("keeps liquid markets and applies class and search", () => {
