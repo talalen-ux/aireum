@@ -2166,7 +2166,7 @@ const PANEL = {
   usePx(px) { if (this.mode === 'limit') { $('limitPx').value = px; this.recalc(); } },
   // prefill from launchpad handoff: trade.html?coin=X&dir=LONG&lev=5&margin=250
   prefill() {
-    const q = new URLSearchParams(location.search);
+    const q = new URLSearchParams(BOOT_QUERY); // selectCoin has already rewritten location.search to ?coin= by now
     if (q.get('dir')) this.side(q.get('dir') === 'SHORT' ? 'SHORT' : 'LONG');
     if (+q.get('lev') >= 1) { $('levSlider').value = Math.min(+q.get('lev'), +$('levSlider').max); }
     if (+q.get('margin') >= 10) { this.unit = 'USDG'; $('unitBtn').textContent = 'USD ⇄'; $('amt').value = Math.round(+q.get('margin')); }
@@ -2450,6 +2450,7 @@ window.addEventListener('message', (e) => {
   const hit = MKT.byCoin[want] ? want : (MKT.all.find(a => a.name.toUpperCase() === bare) || {}).coin;
   if (hit) selectCoin(hit);
 });
+const BOOT_QUERY = location.search; // the launch URL's parameters, kept because selectCoin replaces the URL
 (async function boot() {
   const want = new URLSearchParams(location.search).get('coin');
   const guess = want || 'BTC';
