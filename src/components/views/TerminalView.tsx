@@ -21,6 +21,7 @@ export function TerminalView() {
     if (params?.dir) q.set("dir", params.dir);
     if (params?.lev) q.set("lev", String(params.lev));
     if (params?.margin) q.set("margin", String(Math.round(params.margin)));
+    q.set("ladder", "1"); // open the price ladder: click a price to stage a limit order there
     return `/terminal/index.html?${q.toString()}`;
   }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -32,7 +33,7 @@ export function TerminalView() {
     <div className="flex h-[calc(100vh-7rem)] min-h-[600px] flex-col gap-2">
       <div className="flex items-center justify-between text-[11px] text-dim">
         <span>
-          Arclane terminal · orders sign in your wallet and go to Hyperliquid directly; ATLAS never holds keys.
+          Arclane terminal · orders sign in your wallet and go to Hyperliquid directly; ATLAS never holds keys. Ladder tab: click a price to stage a limit order there.
           {params?.dir ? <span className="ml-2 text-fg">Prefilled: {params.dir} {params.coin} · {params.lev}x · ${Math.round(params.margin ?? 0)} margin</span> : null}
         </span>
         <a href={src} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-info hover:underline">

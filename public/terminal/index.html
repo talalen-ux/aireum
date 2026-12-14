@@ -196,6 +196,27 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 .trow span:nth-child(2){text-align:right;color:var(--text-dim)}
 .trow span:nth-child(3){text-align:right;color:var(--muted)}
 
+/* ===== price ladder ===== */
+.lctl{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--panel);z-index:1;font-family:var(--ui)}
+.lctl select{width:auto;flex:1;padding:4px 6px;font-size:11px;border-radius:6px}
+.lctl label{display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--text-dim);white-space:nowrap;cursor:pointer}
+.lstage{display:flex;align-items:center;gap:6px;padding:6px 10px;font-size:11px;font-weight:700;border-bottom:1px solid var(--border)}
+.lstage.buy{color:var(--green);background:var(--green-bg)} .lstage.sell{color:var(--red);background:var(--red-bg)}
+.lstage span{flex:1}
+.lstage button{padding:4px 10px;border-radius:6px;font-size:11px;font-weight:700;background:var(--surface);color:var(--text);border:1px solid var(--border-strong)}
+.lstage.buy button:first-of-type{background:var(--green);color:#06231A;border-color:var(--green)}
+.lstage.sell button:first-of-type{background:var(--red);color:#2A0E08;border-color:var(--red)}
+.lstage button.x{padding:4px 7px;color:var(--muted)}
+.lrow{padding:4px 12px;border-bottom:1px solid transparent}
+.lrow>span:nth-child(3){text-transform:uppercase;letter-spacing:.6px;font-size:9.5px;color:var(--muted)}
+.lrow:hover{background:var(--surface2)}
+.lrow.ask:hover>span:nth-child(3){color:var(--red)} .lrow.bid:hover>span:nth-child(3){color:var(--green)}
+.lrow.staged{background:var(--surface2);outline:1px solid var(--purple);outline-offset:-1px}
+.lrow.staged>span:nth-child(3){color:var(--purple)}
+.lmid{display:grid;grid-template-columns:1fr 1fr 1fr;padding:5px 12px;font-family:var(--mono);font-size:11.5px;color:var(--yellow);border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--surface)}
+.lmid span:nth-child(2){text-align:center;font-size:9.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);align-self:center}
+.lmid span:nth-child(3){text-align:right;color:var(--muted);font-size:10px}
+
 /* ===== order panel ===== */
 .panel{display:flex;flex-direction:column;min-height:0;background:var(--panel);overflow-y:auto}
 /* one segmented control: the active side is filled, not tinted */
@@ -392,6 +413,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
     <div class="book-tabs">
       <button class="active" id="tabBook" onclick="BOOK.tab('book')">Order Book</button>
       <button id="tabTrades" onclick="BOOK.tab('trades')">Trades</button>
+      <button id="tabLadder" onclick="BOOK.tab('ladder')" title="Click a price to stage a limit order there">Ladder</button>
     </div>
     <div class="book-head" id="bookHead"><span>Price</span><span>Size (USD)</span><span>Total</span></div>
     <div class="book-body" id="bookBody"><div class="bempty" style="padding:14px 12px">Loading book…</div></div>
@@ -1556,10 +1578,18 @@ const BOOK = {
     this.mode = m;
     $('tabBook').classList.toggle('active', m === 'book');
     $('tabTrades').classList.toggle('active', m === 'trades');
+    $('tabLadder').classList.toggle('active', m === 'ladder');
     $('bookHead').innerHTML = m === 'book'
       ? '<span>Price</span><span>Size (USD)</span><span>Total</span>'
+      : m === 'ladder' ? '<span>Price</span><span>From mid</span><span>Click = limit</span>'
       : '<span>Price</span><span>Size</span><span>Time</span>';
+    try { localStorage.setItem('perp3_booktab', m); } catch (e) {}
     this.render();
+  },
+  // best bid/ask mid from the last book snapshot, when it is for the active coin
+  mid() {
+    const d = this.data; if (!d || !d.bids || !d.asks || !d.bids.length || !d.asks.length) return 0;
+    return (+d.bids[0].px + +d.asks[0].px) / 2;
   },
   reset() { this.data = null; this.trades = []; this.render(); this.poll(); },
   async poll() {
@@ -1586,6 +1616,7 @@ const BOOK = {
   },
   render() {
     const el = $('bookBody');
+    if (this.mode === 'ladder') { LADDER.render(); return; }
     if (this.mode === 'trades') {
       el.innerHTML = this.trades.slice(0, 40).map(t =>
         `<div class="trow ${t.side === 'B' ? 'bid' : 'ask'}"><span class="${t.side === 'B' ? 'up' : 'down'}">${fmtPx(t.px)}</span><span>${t.sz}</span><span>${new Date(t.time).toLocaleTimeString()}</span></div>`
@@ -1609,6 +1640,101 @@ const BOOK = {
   },
 };
 
+// ====================== PRICE LADDER ======================
+// A column of round prices spaced at a chosen step around the live mid.
+// Click a price: the order panel switches to Limit, picks the side from
+// where the price sits (below mid = buy, above = sell) and fills the price.
+// Place sends it as usual; "one click sends" (off by default) sends at once.
+const LADDER = {
+  STEPS: [0.05, 0.1, 0.25, 0.5, 1, 2],
+  step: 0.25, n: 8, oneClick: false, staged: null, coin: null, _t: 0,
+  load() {
+    try { const j = JSON.parse(localStorage.getItem('perp3_ladder')); if (j) { if (this.STEPS.includes(+j.step)) this.step = +j.step; if (+j.n >= 3 && +j.n <= 20) this.n = +j.n; this.oneClick = !!j.oneClick; } } catch (e) {}
+  },
+  save() { try { localStorage.setItem('perp3_ladder', JSON.stringify({ step: this.step, n: this.n, oneClick: this.oneClick })); } catch (e) {} },
+  setStep(s) { if (this.STEPS.includes(+s)) { this.step = +s; this.save(); this.render(); } },
+  setN(n) { n = Math.max(3, Math.min(20, parseInt(n) || 8)); this.n = n; this.save(); this.render(); },
+  setOneClick(on) { this.oneClick = !!on; this.save(); this.render(); },
+  // live mid: book mid, else last trade, else mark
+  mid() {
+    const a = MKT.byCoin[MKT.cur]; if (!a) return 0;
+    return BOOK.mid() || (BOOK.trades[0] && BOOK.trades[0].px) || a.mark || 0;
+  },
+  // Hyperliquid tick rule, same as trade-core: 5 significant figures, at most (6 - szDecimals) decimals.
+  tick(px, szDec) {
+    const maxDec = Math.max(0, 6 - (szDec || 0));
+    return Number(Number(px.toPrecision(5)).toFixed(maxDec));
+  },
+  // the rung spacing: mid × step%, snapped to a round 1 / 2 / 2.5 / 5 × 10^k number
+  unit(mid) {
+    const raw = mid * this.step / 100; if (!(raw > 0)) return 0;
+    const k = Math.pow(10, Math.floor(Math.log10(raw)));
+    const m = raw / k, nice = [1, 2, 2.5, 5, 10].reduce((b, c) => Math.abs(c - m) < Math.abs(b - m) ? c : b, 1);
+    return nice * k;
+  },
+  rows() {
+    const a = MKT.byCoin[MKT.cur]; const mid = this.mid();
+    if (!a || !(mid > 0)) return null;
+    const u = this.unit(mid); if (!(u > 0)) return null;
+    const base = Math.floor(mid / u) * u;
+    const out = [];
+    for (let i = this.n; i >= 1; i--) out.push(this.tick(base + i * u, a.szDec));
+    for (let i = 0; i < this.n; i++) out.push(this.tick(base - i * u, a.szDec));
+    return { a, mid, u, px: out.filter(p => p > 0) };
+  },
+  schedule() { if (this._t) return; this._t = setTimeout(() => { this._t = 0; if (BOOK.mode === 'ladder') this.render(); }, 250); },
+  render() {
+    if (BOOK.mode !== 'ladder') return;
+    const el = $('bookBody');
+    if (this.coin !== MKT.cur) { this.coin = MKT.cur; this.staged = null; }
+    const r = this.rows();
+    const ctl = `<div class="lctl">
+      <select onchange="LADDER.setStep(this.value)" title="Spacing between prices">${this.STEPS.map(s => `<option value="${s}"${s === this.step ? ' selected' : ''}>${s}% steps</option>`).join('')}</select>
+      <select onchange="LADDER.setN(this.value)" title="Prices each side of mid">${[5, 8, 12, 16, 20].map(n => `<option value="${n}"${n === this.n ? ' selected' : ''}>±${n}</option>`).join('')}</select>
+      <label title="Send the order the moment a price is clicked. Off: the click only fills the panel and you press Place."><input type="checkbox" onchange="LADDER.setOneClick(this.checked)"${this.oneClick ? ' checked' : ''}> 1-click</label>
+    </div>`;
+    if (!r) { el.innerHTML = ctl + '<div class="bempty" style="padding:12px">Waiting for a price…</div>'; return; }
+    if (r.a.assetId == null && r.a.venue !== 'LT' && r.a.venue !== 'AS') { el.innerHTML = ctl + '<div class="bempty" style="padding:12px;line-height:1.5">No limit orders here: this market is not on Hyperliquid, Lighter or Aster.</div>'; return; }
+    const staged = this.staged && this.staged.coin === MKT.cur ? this.staged : null;
+    const sMsg = staged
+      ? `<div class="lstage ${staged.dir === 'LONG' ? 'buy' : 'sell'}"><span>${staged.dir === 'LONG' ? 'BUY' : 'SELL'} ${esc(r.a.name)} @ ${fmtPx(staged.px)}</span><button onclick="PANEL.submit()">Place</button><button class="x" onclick="LADDER.unstage()" title="Clear">✕</button></div>`
+      : '';
+    let midDone = false, html = '';
+    for (const px of r.px) {
+      if (!midDone && px < r.mid) {
+        html += `<div class="lmid"><span>${fmtPx(r.mid)}</span><span>mid</span><span>${this.step}% = ${fmtPx(r.u)}</span></div>`;
+        midDone = true;
+      }
+      const above = px >= r.mid, dist = (px - r.mid) / r.mid * 100;
+      const cls = (above ? 'ask' : 'bid') + (staged && staged.px === px ? ' staged' : '');
+      html += `<div class="brow lrow ${cls}" onclick="LADDER.pick(${px})"><span>${fmtPx(px)}</span><span>${dist >= 0 ? '+' : ''}${dist.toFixed(2)}%</span><span>${above ? 'sell' : 'buy'}</span></div>`;
+    }
+    if (!midDone) html += `<div class="lmid"><span>${fmtPx(r.mid)}</span><span>mid</span><span></span></div>`;
+    el.innerHTML = ctl + sMsg + html;
+  },
+  unstage() { this.staged = null; this.render(); },
+  pick(px) {
+    const a = MKT.byCoin[MKT.cur]; const mid = this.mid();
+    if (!a || !(px > 0) || !(mid > 0)) return;
+    const dir = px < mid ? 'LONG' : 'SHORT';
+    if (PANEL.mode !== 'limit') PANEL.otype('limit');
+    PANEL.side(dir);
+    $('limitPx').value = String(px);
+    PANEL.recalc();
+    this.staged = { coin: MKT.cur, px, dir };
+    this.render();
+    if (this.oneClick) {
+      if (!WALLET.addr) { $('pStatus').innerHTML = '<span style="color:var(--yellow)">Connect a wallet to send with one click.</span>'; return; }
+      if ($('placeBtn').disabled) return;
+      PANEL.submit();
+    } else {
+      const el = $('pStatus');
+      if (PANEL.free()) el.innerHTML = `<span class="dim">Staged: limit ${dir === 'LONG' ? 'buy' : 'sell'} ${esc(a.name)} @ ${fmtPx(px)}. Press Place to send.</span>`;
+    }
+  },
+};
+LADDER.load();
+
 // One WS connection streams trades AND the live candle for the active coin.
 const LIVE = {
   ws: null, coin: null, candleSub: null, // {coin, interval}
@@ -1626,7 +1752,7 @@ const LIVE = {
           const d = JSON.parse(m.data);
           if (d.channel === 'trades' && Array.isArray(d.data)) {
             const mine = d.data.filter(t => t.coin === this.coin).map(t => ({ px: +t.px, sz: t.sz, side: t.side, time: t.time }));
-            if (mine.length) { BOOK.trades = [...mine.reverse(), ...BOOK.trades].slice(0, 60); if (BOOK.mode === 'trades') BOOK.render(); }
+            if (mine.length) { BOOK.trades = [...mine.reverse(), ...BOOK.trades].slice(0, 60); if (BOOK.mode === 'trades') BOOK.render(); else if (BOOK.mode === 'ladder') LADDER.schedule(); }
           } else if (d.channel === 'candle' && d.data) {
             const c = Array.isArray(d.data) ? d.data[d.data.length - 1] : d.data;
             if (c && c.t != null) CHART.liveBar(c.s || (this.candleSub && this.candleSub.coin), c.i || (this.candleSub && this.candleSub.interval), c);
@@ -2350,6 +2476,11 @@ window.addEventListener('message', (e) => {
   }
 })();
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => CHART.schedule()).observe($('chartArea'));
+(() => {
+  let t = null; try { t = localStorage.getItem('perp3_booktab'); } catch (e) {}
+  if (new URLSearchParams(location.search).get('ladder') === '1') t = 'ladder';
+  if (t === 'ladder' || t === 'trades') BOOK.tab(t);
+})();
 setInterval(() => BOOK.poll(), 2500);
 setInterval(async () => {
   try { await MKT.load(); renderMbar(); PANEL.recalc(); ACCT.renderPanel(); } catch (e) {}
