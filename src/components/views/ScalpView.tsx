@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { contributions, FEATURES, HORIZONS, liveFeatures, predict, type HorizonId } from "@/lib/scalp/model";
 import { liquidationPrice, marginAvailable, marginUsed, unrealized } from "@/lib/scalp/paper";
 import { key, TOP_N, useScalp, type Trained } from "@/lib/scalp/store";
+import { useAtlas } from "@/lib/state/store";
 import { Badge, Card, cn, fmt } from "../ui";
 
 interface Reading { p: number; t: Trained; x: number[] }
@@ -45,6 +46,7 @@ function Spark({ xs }: { xs: number[] }) {
 
 export function ScalpView() {
   const s = useScalp();
+  const atlas = useAtlas();
   const now = useNow(1000);
   const [sel, setSel] = useState<string | null>(null);
   const [hz, setHz] = useState<HorizonId>("5m");
@@ -206,6 +208,10 @@ export function ScalpView() {
                 <button type="button" onClick={() => s.order(coin, "short", price, cur?.p ?? null, hz)} className="rounded bg-bear/20 py-2 font-medium text-bear hover:bg-bear/30 cursor-pointer">+{s.stepPct}% Short <span className="text-[10px] opacity-70">⇧S</span></button>
                 <button type="button" disabled={!pos} onClick={() => s.reduce(coin, price, cur?.p ?? null, hz)} className="rounded border border-line py-1 text-dim hover:text-fg disabled:opacity-40 cursor-pointer">Reduce {s.stepPct}% <span className="text-[10px] opacity-70">⇧R</span></button>
                 <button type="button" disabled={!pos} onClick={() => s.flatten(coin, price, cur?.p ?? null, hz)} className="rounded border border-line py-1 text-dim hover:text-fg disabled:opacity-40 cursor-pointer">Close all <span className="text-[10px] opacity-70">⇧X</span></button>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+                <button type="button" onClick={() => { atlas.setFocusCoin(coin); atlas.setTerminalParams({ coin, dir: "LONG", lev, margin: stepUsd }); atlas.setView("terminal"); }} className="rounded border border-bull/40 py-1 text-bull hover:bg-bull/10 cursor-pointer">Real: {s.stepPct}% long in terminal →</button>
+                <button type="button" onClick={() => { atlas.setFocusCoin(coin); atlas.setTerminalParams({ coin, dir: "SHORT", lev, margin: stepUsd }); atlas.setView("terminal"); }} className="rounded border border-bear/40 py-1 text-bear hover:bg-bear/10 cursor-pointer">Real: {s.stepPct}% short in terminal →</button>
               </div>
               <div className="mt-2 text-[12px] tnum">
                 {pos ? (

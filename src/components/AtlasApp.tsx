@@ -20,11 +20,12 @@ import { WatchlistView } from "./views/WatchlistView";
 import { TurnsView } from "./views/TurnsView";
 import { ScalpView } from "./views/ScalpView";
 import { TelegramView } from "./views/TelegramView";
+import { TerminalView } from "./views/TerminalView";
 import { useTelegram, useTelegramPoller } from "@/lib/telegram/store";
 import { JournalView } from "./views/JournalView";
 import { SystemView } from "./views/SystemView";
 import { cn } from "./ui";
-import { Activity, BookOpen, Bot, Crosshair, Gauge, Globe2, ArrowDownUp, HandCoins, ListOrdered, Percent, MessagesSquare, Send, Scale, Target, Layers, Radar, Sigma, TrendingUpDown, Waves, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, Bot, Crosshair, Gauge, SquareTerminal, Globe2, ArrowDownUp, HandCoins, ListOrdered, Percent, MessagesSquare, Send, Scale, Target, Layers, Radar, Sigma, TrendingUpDown, Waves, type LucideIcon } from "lucide-react";
 
 const OptionsPanel = dynamic(() => import("./options/OptionsPanel"), { ssr: false });
 const TradeLab = dynamic(() => import("./trade-lab/TradeLab"), { ssr: false });
@@ -44,6 +45,7 @@ const NAV: { id: View; label: string; icon: LucideIcon; key: string }[] = [
   { id: "xasset", label: "Cross-Asset", icon: Scale, key: "x" },
   { id: "watchlist", label: "Watchlist", icon: ListOrdered, key: "w" },
   { id: "scalp", label: "Scalp", icon: Percent, key: "s" },
+  { id: "terminal", label: "Terminal", icon: SquareTerminal, key: "e" },
   { id: "turns", label: "Tops & Bottoms", icon: ArrowDownUp, key: "b" },
   { id: "theses", label: "Thesis Finder", icon: MessagesSquare, key: "f" },
   { id: "telegram", label: "Telegram", icon: Send, key: "g" },
@@ -107,6 +109,7 @@ export default function AtlasApp() {
           {view === "xasset" && <CrossAssetView />}
           {view === "watchlist" && <WatchlistView />}
           {view === "scalp" && <ScalpView />}
+          {view === "terminal" && <TerminalView />}
           {view === "turns" && <TurnsView />}
           {view === "theses" && <ThesisView />}
           {view === "telegram" && <TelegramView />}

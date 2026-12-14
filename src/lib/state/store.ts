@@ -7,7 +7,7 @@ import type { Bar } from "../engine/bars";
 import type { DvolResult } from "../engine/dvol";
 import type { VixResult } from "../engine/eventstudy";
 
-export type View = "command" | "liquidity" | "flow" | "radar" | "technicals" | "harvest" | "conviction" | "options" | "tradelab" | "analyst" | "macro" | "xasset" | "watchlist" | "turns" | "scalp" | "theses" | "telegram" | "journal" | "system";
+export type View = "command" | "liquidity" | "flow" | "radar" | "technicals" | "harvest" | "conviction" | "options" | "tradelab" | "analyst" | "macro" | "xasset" | "watchlist" | "turns" | "scalp" | "terminal" | "theses" | "telegram" | "journal" | "system";
 
 interface State {
   asset: Asset;
@@ -27,6 +27,9 @@ interface State {
   asOf: string | null;
   /** Market handed from the Watchlist to the Thesis Finder (Hyperliquid coin name). */
   focusCoin: string | null;
+  /** Order handed to the embedded trading terminal (coin, side, leverage, margin in USD). */
+  terminalParams: { coin: string; dir?: "LONG" | "SHORT"; lev?: number; margin?: number } | null;
+  setTerminalParams(p: { coin: string; dir?: "LONG" | "SHORT"; lev?: number; margin?: number } | null): void;
   setAsset(a: Asset): void;
   setMode(m: DataMode): void;
   setView(v: View): void;
@@ -54,6 +57,8 @@ export const useAtlas = create<State>((set, get) => ({
   lastSnapAt: 0,
   asOf: null,
   focusCoin: null,
+  terminalParams: null,
+  setTerminalParams: (terminalParams) => set({ terminalParams }),
   setAsset: (asset) => set({ asset }),
   setMode: (mode) => set({ mode }),
   setView: (view) => set({ view }),
