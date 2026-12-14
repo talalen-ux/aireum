@@ -24,11 +24,12 @@ export interface HlMarket {
 
 const SETS: Record<string, string[]> = {
   "Mega Tech": ["AAPL", "MSFT", "GOOGL", "GOOG", "AMZN", "META", "NVDA", "TSLA", "NFLX"],
-  Semiconductors: ["AMD", "INTC", "MU", "TSM", "AVGO", "QCOM", "ARM", "ASML", "SMCI", "MRVL"],
+  Semiconductors: ["AMD", "INTC", "MU", "TSM", "AVGO", "QCOM", "ARM", "ASML", "SMCI", "MRVL", "SNDK", "SKHX", "SKHY", "SMSN", "WDC", "STX"],
   "Crypto equities": ["COIN", "MSTR", "HOOD", "CRCL", "MARA", "RIOT", "GLXY", "SBET", "BMNR"],
-  "Software & AI": ["ANT", "PLTR", "ORCL", "CRM", "ADBE", "SNOW", "NOW", "UBER", "SHOP", "RDDT", "APP", "CRWV", "IBM"],
-  "Finance & other": ["JPM", "BAC", "GS", "V", "MA", "BRK", "WMT", "COST", "DIS", "BA", "XOM", "LLY", "UNH", "BABA", "NKE", "GME", "PYPL"],
+  "Software & AI": ["ANT", "OAI", "PLTR", "ORCL", "CRM", "ADBE", "SNOW", "NOW", "UBER", "SHOP", "RDDT", "APP", "CRWV", "IBM"],
+  "Finance & other": ["JPM", "BAC", "GS", "V", "MA", "BRK", "WMT", "COST", "DIS", "BA", "XOM", "LLY", "UNH", "BABA", "NKE", "GME", "PYPL", "SPCX"],
   Indices: ["XYZ100", "SPX", "SP500", "US500", "US100", "NDX", "NAS100", "USTECH", "DJI", "US30", "RUT", "US2000", "VIX", "DXY", "JP225", "GER40", "UK100", "HK50", "KR200", "USA500", "MAG7", "SEMIS"],
+  "Index ETFs": ["EWY", "KORU", "SOXL", "SOXS", "TQQQ", "SQQQ", "DRAM", "EWJ", "EWZ", "FXI", "KWEB", "SMH", "ARKK", "GDX", "TLT", "IWM", "QQQ", "SPY"],
   Commodities: ["GOLD", "XAU", "SILVER", "XAG", "PLATINUM", "XPT", "PALLADIUM", "XPD", "COPPER", "OIL", "WTI", "CL", "BRENT", "BRENTOIL", "NATGAS", "NG", "URANIUM", "WHEAT", "CORN", "PAXG"],
   FX: ["EUR", "GBP", "JPY", "CHF", "AUD", "CAD", "NZD", "CNH", "MXN", "EURUSD", "GBPUSD", "USDJPY", "USDCHF", "AUDUSD", "USDCAD", "NZDUSD", "USDCNH", "USDMXN", "USDKRW", "USDTRY", "USDBRL", "USDINR"],
   "Crypto majors": ["BTC", "ETH", "SOL", "BNB", "XRP"],
@@ -39,7 +40,7 @@ const SETS: Record<string, string[]> = {
 };
 const CLASS_OF: Record<string, AssetClass> = {
   "Mega Tech": "Stocks", Semiconductors: "Stocks", "Crypto equities": "Stocks", "Software & AI": "Stocks", "Finance & other": "Stocks", "Other listed": "Stocks",
-  Indices: "Indices", Commodities: "Commodities", FX: "FX",
+  Indices: "Indices", "Index ETFs": "Indices", Commodities: "Commodities", FX: "FX",
   "Crypto majors": "Crypto", "Layer 1 & 2": "Crypto", DeFi: "Crypto", "AI & data": "Crypto", Memes: "Crypto", "Other crypto": "Crypto",
 };
 const LOOKUP = new Map<string, string>();

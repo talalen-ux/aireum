@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadUniverse, type HlMarket } from "@/lib/hyperliquid/universe";
 import { useTelegram } from "@/lib/telegram/store";
+import { useAtlas } from "@/lib/state/store";
 import { SOURCE_LABEL } from "@/lib/theses/core";
 import type { Crowd, Direction, Novelty, Post, Thesis, ThesisReport } from "@/lib/theses/types";
 import { Badge, Card, cn, fmt, ProvTag, Unavailable } from "../ui";
@@ -62,7 +63,9 @@ function ThesisCard({ t, posts }: { t: Thesis; posts: Map<string, Post> }) {
 export function ThesisView() {
   const [universe, setUniverse] = useState<HlMarket[] | null>(null);
   const [uniErr, setUniErr] = useState<string | null>(null);
-  const [coin, setCoin] = useState("BTC");
+  const focusCoin = useAtlas((s) => s.focusCoin);
+  const [coin, setCoin] = useState(() => useAtlas.getState().focusCoin ?? "BTC");
+  useEffect(() => { if (focusCoin) setCoin(focusCoin); }, [focusCoin]);
   const [terms, setTerms] = useState("");
   const [web, setWeb] = useState(false);
   const [loading, setLoading] = useState(false);

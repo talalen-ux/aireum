@@ -16,12 +16,13 @@ import { AnalystView } from "./views/AnalystView";
 import { MacroView } from "./views/MacroView";
 import { CrossAssetView } from "./views/CrossAssetView";
 import { ThesisView } from "./views/ThesisView";
+import { WatchlistView } from "./views/WatchlistView";
 import { TelegramView } from "./views/TelegramView";
 import { useTelegram, useTelegramPoller } from "@/lib/telegram/store";
 import { JournalView } from "./views/JournalView";
 import { SystemView } from "./views/SystemView";
 import { cn } from "./ui";
-import { Activity, BookOpen, Bot, Crosshair, Gauge, Globe2, HandCoins, MessagesSquare, Send, Scale, Target, Layers, Radar, Sigma, TrendingUpDown, Waves, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, Bot, Crosshair, Gauge, Globe2, HandCoins, ListOrdered, MessagesSquare, Send, Scale, Target, Layers, Radar, Sigma, TrendingUpDown, Waves, type LucideIcon } from "lucide-react";
 
 const OptionsPanel = dynamic(() => import("./options/OptionsPanel"), { ssr: false });
 const TradeLab = dynamic(() => import("./trade-lab/TradeLab"), { ssr: false });
@@ -39,6 +40,7 @@ const NAV: { id: View; label: string; icon: LucideIcon; key: string }[] = [
   { id: "analyst", label: "Analyst", icon: Bot, key: "7" },
   { id: "macro", label: "Macro", icon: Globe2, key: "8" },
   { id: "xasset", label: "Cross-Asset", icon: Scale, key: "x" },
+  { id: "watchlist", label: "Watchlist", icon: ListOrdered, key: "w" },
   { id: "theses", label: "Thesis Finder", icon: MessagesSquare, key: "f" },
   { id: "telegram", label: "Telegram", icon: Send, key: "g" },
   { id: "journal", label: "Journal", icon: BookOpen, key: "9" },
@@ -99,6 +101,7 @@ export default function AtlasApp() {
           {view === "analyst" && <AnalystView />}
           {view === "macro" && <MacroView />}
           {view === "xasset" && <CrossAssetView />}
+          {view === "watchlist" && <WatchlistView />}
           {view === "theses" && <ThesisView />}
           {view === "telegram" && <TelegramView />}
           {view === "journal" && <JournalView />}
