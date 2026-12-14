@@ -116,6 +116,9 @@ export function ScalpView() {
           {s.error && <span className="text-bear">{s.error}</span>}
         </div>
         {s.progress.done < s.progress.total && <div className="mt-2 h-1 rounded bg-line"><div className="h-1 rounded bg-info" style={{ width: `${(100 * s.progress.done) / Math.max(1, s.progress.total)}%` }} /></div>}
+        <div className="mt-2 rounded border border-warn/40 bg-warn/5 px-2 py-1.5 text-[11px] text-dim">
+          <span className="font-medium text-warn">Research verdict (2026-12-14):</span> two swarms tested about 5,450 rule variants across order flow, funding, lead-lag, calendar, cross-section, shocks, xyz equities and the Kazonomics first-passage framing; 5 candidates reached the untouched Oct–Dec holdout and none beat Hyperliquid taker costs (11–19 bps round trip). Treat every reading here as 50/50 unless it is bright, and size the scale-in as if it had no edge. Two guardrails the tests support: cap how many steps you add per day, and add nothing while many alts are flushing at once. Full report in reports/Edge hunt.md; round 3 (maker execution, longer holds) is running.
+        </div>
       </Card>
 
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_420px]">
