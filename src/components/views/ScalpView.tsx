@@ -6,6 +6,7 @@ import { liquidationPrice, marginAvailable, marginUsed, unrealized } from "@/lib
 import { key, TOP_N, useScalp, type Trained } from "@/lib/scalp/store";
 import { useAtlas } from "@/lib/state/store";
 import { Badge, Card, cn, fmt } from "../ui";
+import { FlushMonitor } from "./scalp/FlushMonitor";
 
 interface Reading { p: number; t: Trained; x: number[] }
 const HIST = 300;
@@ -117,9 +118,11 @@ export function ScalpView() {
         </div>
         {s.progress.done < s.progress.total && <div className="mt-2 h-1 rounded bg-line"><div className="h-1 rounded bg-info" style={{ width: `${(100 * s.progress.done) / Math.max(1, s.progress.total)}%` }} /></div>}
         <div className="mt-2 rounded border border-warn/40 bg-warn/5 px-2 py-1.5 text-[11px] text-dim">
-          <span className="font-medium text-warn">Research verdict (2026-12-14):</span> two swarms tested about 5,450 rule variants across order flow, funding, lead-lag, calendar, cross-section, shocks, xyz equities and the Kazonomics first-passage framing; 5 candidates reached the untouched Oct–Dec holdout and none beat Hyperliquid taker costs (11–19 bps round trip). Treat every reading here as 50/50 unless it is bright, and size the scale-in as if it had no edge. Two guardrails the tests support: cap how many steps you add per day, and add nothing while many alts are flushing at once. Full report in reports/Edge hunt.md; round 3 (maker execution, longer holds) is running.
+          <span className="font-medium text-warn">Research verdict (2026-12-14):</span> three swarms tested about 6,860 rule variants across order flow, funding, lead-lag, calendar, cross-section, shocks, xyz equities, trend, maker execution and the Kazonomics first-passage framing; 7 candidates reached the untouched Oct–Dec holdout and none passed (best t 1.19 against a bar of 2.9). Taker costs are 11–19 bps a round trip and maker about 6 (1.5 fee + 1.3 adverse selection a side), while the signals carry 2–10. Treat every reading here as 50/50 unless it is bright, and size the scale-in as if it had no edge. Two guardrails the tests support: cap how many steps you add per day, and add nothing while many alts are flushing at once. The two near misses run as live paper monitors below; reports in reports/Edge hunt*.md.
         </div>
       </Card>
+
+      <FlushMonitor now={now} />
 
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_420px]">
         <Card bodyClass="p-0 overflow-x-auto">

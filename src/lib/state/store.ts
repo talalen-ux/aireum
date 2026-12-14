@@ -9,6 +9,9 @@ import type { VixResult } from "../engine/eventstudy";
 
 export type View = "command" | "liquidity" | "flow" | "radar" | "technicals" | "harvest" | "conviction" | "options" | "tradelab" | "analyst" | "macro" | "xasset" | "watchlist" | "turns" | "scalp" | "terminal" | "theses" | "telegram" | "journal" | "system";
 
+/** An order prefilled in the embedded terminal: coin, side, leverage, margin in USD; limitPx stages a resting limit order at that price. */
+export interface TerminalParams { coin: string; dir?: "LONG" | "SHORT"; lev?: number; margin?: number; limitPx?: number }
+
 interface State {
   asset: Asset;
   mode: DataMode;
@@ -27,9 +30,9 @@ interface State {
   asOf: string | null;
   /** Market handed from the Watchlist to the Thesis Finder (Hyperliquid coin name). */
   focusCoin: string | null;
-  /** Order handed to the embedded trading terminal (coin, side, leverage, margin in USD). */
-  terminalParams: { coin: string; dir?: "LONG" | "SHORT"; lev?: number; margin?: number } | null;
-  setTerminalParams(p: { coin: string; dir?: "LONG" | "SHORT"; lev?: number; margin?: number } | null): void;
+  /** Order handed to the embedded trading terminal. */
+  terminalParams: TerminalParams | null;
+  setTerminalParams(p: TerminalParams | null): void;
   setAsset(a: Asset): void;
   setMode(m: DataMode): void;
   setView(v: View): void;

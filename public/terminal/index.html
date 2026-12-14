@@ -2170,6 +2170,7 @@ const PANEL = {
     if (q.get('dir')) this.side(q.get('dir') === 'SHORT' ? 'SHORT' : 'LONG');
     if (+q.get('lev') >= 1) { $('levSlider').value = Math.min(+q.get('lev'), +$('levSlider').max); }
     if (+q.get('margin') >= 10) { this.unit = 'USDG'; $('unitBtn').textContent = 'USD ⇄'; $('amt').value = Math.round(+q.get('margin')); }
+    if (+q.get('px') > 0) { this.otype('limit'); $('limitPx').value = q.get('px'); } // stage a resting limit order at this price (ATLAS flush monitor)
     this.recalc();
   },
   onCoin() {
