@@ -1,6 +1,6 @@
 # Merging ATLAS (aireum) and Master Terminal into one terminal
 
-Status: **in progress.** Steps 1–2 are done (Cross-Asset view: as-of date, DEFCON, relative value, ratio inspector). Thesis Finder, the Telegram channel watcher and the Watchlist added (new, not from either repo). Next: Sector Matrix, which can reuse `src/lib/hyperliquid/universe.ts`.
+Status: **in progress.** Steps 1–2 are done (Cross-Asset view: as-of date, DEFCON, relative value, ratio inspector). Thesis Finder, the Telegram channel watcher, the Watchlist and the Tops & Bottoms scanner added (new, not from either repo). Next: Sector Matrix, which can reuse `src/lib/hyperliquid/universe.ts`.
 
 ## The two codebases
 
