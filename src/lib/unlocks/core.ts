@@ -34,8 +34,24 @@ export const UNLOCK = {
     holdout: { window: "2025-07-01..2026-12-13", n: 638, bps: 238.0, t: 3.26, hit: 0.625, thirds: [244.6, 193.8, 279.9] as [number, number, number], twinBps: 132.3, twinT: 2.33, excessBps: 106, excessT: 1.45, fundingBps: -20.3, medianBps: 249, markets: 84, hl: { n: 391, bps: 282, t: 3.92 }, binance: { n: 247, bps: 168, t: 1.37 }, top5Share: 0.37, exTop5Bps: 172.6 },
     /** Abnormal (coin minus BTC) return over T-7..T-1 by year, bps, isolated unlocks of 1%+. */
     preDropByYear: { 2021: 39, 2022: -545, 2023: -384, 2024: -319, 2025: -593 } as Record<number, number>,
+    /** Second verifier (VERIFY2.md): the same 638 holdout events hedged. Two more declared holdout looks (14 in all; Bonferroni bar z 2.69). */
+    hedged: {
+      btc: { bps: 153, t: 2.56, hit: 0.62, thirds: [184, 109, 170] as [number, number, number], devBps: 391, devT: 5.39 },
+      basket: { bps: 57, t: 1.12, hit: 0.59, thirds: [12, 81, 74] as [number, number, number], devBps: 145, devT: 3.74 },
+      top10ShareOfNet: 0.62,
+      exTop10Bps: 113,
+      exTop10T: 1.4,
+      /** Basket-hedged bps by cliff share bucket: 0.5-1%, 1-3%, 3-10%, 10%+ (n 59). Post-hoc cut, forward-test hypothesis only. */
+      byShareBps: { "0.5-1%": -30, "1-3%": -7, "3-10%": 30, "10%+": 522 } as Record<string, number>,
+      /** Notional at 1% of the coin's Hyperliquid daily volume, USD: 10th percentile and median. */
+      capacityUsd: { p10: 1200, median: 7000 },
+      /** BTC-hedged bps by half-year. */
+      eras: { "2024H1": 436, "2024H2": 297, "2025H1": 485, "2025H2": 176, "2026H1": 141, "2026H2": 141 } as Record<string, number>,
+      lookBar: 2.69,
+      eventsNeeded: 2500,
+    },
     bar: 2.24,
-    verdict: "PASS, qualified: the direction-neutral excess is t 1.45",
+    verdict: "NOT PROMOTED: BTC-hedged t 2.56 clears 2.24 but not the 14-look bar of 2.69; against a matched alt basket the unlock-specific excess is +57 bps, t 1.12",
   },
 };
 
