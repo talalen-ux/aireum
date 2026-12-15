@@ -70,6 +70,8 @@ export function UnlocksView() {
         <div className="text-[10px] text-mute mt-2">Entry is the 00:00 UTC daily open five days before the unlock day; cover at the 00:00 UTC open of the unlock day. The frozen rule also requires 30 days of trading before entry. Shares use today&apos;s circulating supply; the schedule is DefiLlama&apos;s current version. The terminal button pre-fills the coin and side only: size is yours. Nothing here is sized by ATLAS.</div>
       </Card>
 
+      <GameCard />
+
       <Card title="Replay: the rule on Hyperliquid&apos;s own candles, last 60 days" subtitle="Deterministic, not a paper book that needs the page open: for every isolated 0.5%+ cliff with a Hyperliquid perp, entry at the T-5 daily open, exit at the T open (or the live mid while the window is open), hourly funding summed from Hyperliquid, 15 bps round trip charged. The holdout mean to compare against is the number in the header.">
         <div className="overflow-x-auto">
           <table className="w-full text-[11px] tnum">
@@ -94,5 +96,49 @@ export function UnlocksView() {
         </div>
       </Card>
     </div>
+  );
+}
+
+function GameCard() {
+  const G = UNLOCK.research.game;
+  return (
+    <Card
+      title="The game: who pays, and how the players adapted"
+      subtitle="A rule is only as good as the loser it names. Here the loser is the holder who sits through a public supply increase, and the forced seller is the recipient. Both adapted. Recipients now pre-sell over the counter, so the drift after the date has gone. Calendar shorts all read the same weekly lists, so the whole pre-unlock move has compressed into the last five days, where this rule sits. The predicted signature of a crowded trade (move compresses, per-event profit shrinks while the event count grows) is what the data show. Abnormal returns below are coin minus BTC minus the coin's own non-event drift, development data only."
+    >
+      <div className="grid gap-3 md:grid-cols-2">
+        <table className="w-full text-[12px] tnum">
+          <thead className="text-dim text-[11px]">
+            <tr><th className="text-left font-normal">era</th><th className="text-right font-normal">events</th><th className="text-right font-normal">T-14..T-6</th><th className="text-right font-normal">T-5..T</th><th className="text-right font-normal">after T</th><th className="text-right font-normal">center of drop</th></tr>
+          </thead>
+          <tbody>
+            {G.timing.map((r) => (
+              <tr key={r.era} className="border-t border-line/40">
+                <td>{r.era}</td>
+                <td className="text-right">{r.n}</td>
+                <td className={cn("text-right", r.early < 0 ? "text-bear" : "text-bull")}>{bps(r.early)}</td>
+                <td className={cn("text-right", r.window < 0 ? "text-bear" : "text-bull")}>{bps(r.window)}</td>
+                <td className={cn("text-right", r.post < 0 ? "text-bear" : "text-bull")}>{bps(r.post)}</td>
+                <td className="text-right">day {r.com.toFixed(1)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <table className="w-full text-[12px]">
+          <thead className="text-dim text-[11px]">
+            <tr><th className="text-left font-normal">player</th><th className="text-left font-normal">forced?</th><th className="text-left font-normal">what they do</th></tr>
+          </thead>
+          <tbody>
+            {G.players.map((p) => (
+              <tr key={p.who} className="border-t border-line/40 align-top">
+                <td className="pr-2">{p.who}</td>
+                <td className="pr-2"><Badge tone={p.forced === "No" ? "dim" : "warn"}>{p.forced}</Badge></td>
+                <td className="text-dim">{p.move}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
   );
 }

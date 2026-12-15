@@ -50,6 +50,25 @@ export const UNLOCK = {
       lookBar: 2.69,
       eventsNeeded: 2500,
     },
+    /**
+     * The game (research_notes/edge/frozen/GAME_THEORY.md). Abnormal return (coin minus BTC minus the coin's own non-event
+     * baseline), isolated cliffs of 0.5%+, development data only. early = T-14..T-6, window = T-5..T, post = T+1..T+7, bps;
+     * com = center of mass of the pre-unlock decline, in days before the unlock.
+     */
+    game: {
+      timing: [
+        { era: "2022", n: 83, early: -508, window: -413, post: -419, com: -7.4 },
+        { era: "2023", n: 113, early: -316, window: -350, post: -216, com: -6.4 },
+        { era: "2024", n: 166, early: 75, window: -263, post: -129, com: -4.2 },
+        { era: "2025H1", n: 89, early: -107, window: -477, post: -145, com: -4.6 },
+      ],
+      players: [
+        { who: "Recipients (team, investors, foundation)", forced: "Partly", move: "Know the date months ahead; sell OTC or hedge on the perp before the date, so the sale no longer lands on the day" },
+        { who: "Longs who hold through", forced: "No", move: "The payer: they hold a coin whose supply grows on a public date. They stop paying once the calendar is common knowledge" },
+        { who: "Calendar shorts (this rule)", forced: "No", move: "Read the same weekly unlock lists and short the same final window, so they split one shrinking move" },
+        { who: "Market makers", forced: "No", move: "Widen and lean their quotes into the date; collect the spread from both sides" },
+      ],
+    },
     bar: 2.24,
     verdict: "NOT PROMOTED: BTC-hedged t 2.56 clears 2.24 but not the 14-look bar of 2.69; against a matched alt basket the unlock-specific excess is +57 bps, t 1.12",
   },
