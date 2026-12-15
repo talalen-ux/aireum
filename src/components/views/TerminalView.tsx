@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { ExternalLink } from "lucide-react";
 import { useAtlas } from "@/lib/state/store";
+import { ConclusionBanner } from "@/components/ConclusionBanner";
 
 /**
  * The Arclane trading terminal from the quant repo, embedded as-is from /public/terminal/. Its
@@ -32,6 +33,7 @@ export function TerminalView() {
 
   return (
     <div className="flex h-[calc(100vh-7rem)] min-h-[600px] flex-col gap-2">
+      <ConclusionBanner coin={(params?.coin ?? focusCoin ?? "BTC").replace(/^.*:/, "")} />
       <div className="flex items-center justify-between text-[11px] text-dim">
         <span>
           Arclane terminal · orders sign in your wallet and go to Hyperliquid directly; ATLAS never holds keys. Ladder tab: click a price to stage a limit order there.
