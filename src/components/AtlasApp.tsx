@@ -19,13 +19,14 @@ import { ThesisView } from "./views/ThesisView";
 import { WatchlistView } from "./views/WatchlistView";
 import { TurnsView } from "./views/TurnsView";
 import { ScalpView } from "./views/ScalpView";
+import { FractalsView } from "./views/FractalsView";
 import { TelegramView } from "./views/TelegramView";
 import { TerminalView } from "./views/TerminalView";
 import { useTelegram, useTelegramPoller } from "@/lib/telegram/store";
 import { JournalView } from "./views/JournalView";
 import { SystemView } from "./views/SystemView";
 import { cn } from "./ui";
-import { Activity, BookOpen, Bot, Crosshair, Gauge, SquareTerminal, Globe2, ArrowDownUp, HandCoins, ListOrdered, Percent, MessagesSquare, Send, Scale, Target, Layers, Radar, Sigma, TrendingUpDown, Waves, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, Bot, Crosshair, Gauge, SquareTerminal, Globe2, ArrowDownUp, HandCoins, ListOrdered, Percent, MessagesSquare, Send, Scale, Target, Layers, Radar, Sigma, TrendingUpDown, Waves, type LucideIcon, Spline } from "lucide-react";
 
 const OptionsPanel = dynamic(() => import("./options/OptionsPanel"), { ssr: false });
 const TradeLab = dynamic(() => import("./trade-lab/TradeLab"), { ssr: false });
@@ -47,6 +48,7 @@ const NAV: { id: View; label: string; icon: LucideIcon; key: string }[] = [
   { id: "scalp", label: "Scalp", icon: Percent, key: "s" },
   { id: "terminal", label: "Terminal", icon: SquareTerminal, key: "e" },
   { id: "turns", label: "Tops & Bottoms", icon: ArrowDownUp, key: "b" },
+  { id: "fractals", label: "Fractals", icon: Spline, key: "r" },
   { id: "theses", label: "Thesis Finder", icon: MessagesSquare, key: "f" },
   { id: "telegram", label: "Telegram", icon: Send, key: "g" },
   { id: "journal", label: "Journal", icon: BookOpen, key: "9" },
@@ -111,6 +113,7 @@ export default function AtlasApp() {
           {view === "scalp" && <ScalpView />}
           {view === "terminal" && <TerminalView />}
           {view === "turns" && <TurnsView />}
+          {view === "fractals" && <FractalsView />}
           {view === "theses" && <ThesisView />}
           {view === "telegram" && <TelegramView />}
           {view === "journal" && <JournalView />}
