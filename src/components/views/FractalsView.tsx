@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAtlas } from "@/lib/state/store";
 import { dateAt, FRACTAL, fromTop, shape, type Match } from "@/lib/fractals/core";
+import { KAZ, placeNow, warp } from "@/lib/fractals/kaz";
 import { EQUITIES, useFractals } from "@/lib/fractals/store";
 import { Badge, Card, cn, fmt } from "../ui";
 
@@ -81,12 +82,64 @@ function CycleClock({ close, start }: { close: Float64Array; start: string }) {
   );
 }
 
+
+interface GoldTemplate { start: string; close: number[]; pins: { gold: Record<string, string>; btc2018: Record<string, string> } }
+const monthIndex = (start: string, ym: string) => (Number(ym.slice(0, 4)) - Number(start.slice(0, 4))) * 12 + Number(ym.slice(5, 7)) - Number(start.slice(5, 7));
+
+/** Gold 1976-99 (labels 2..13), BTC 2017-18 and the current cycle on the Kazonomics ordinal clock: x is the label, time warped so the pins line up. */
+function KazGoldCard({ btc }: { btc: { close: Float64Array; start: string } | undefined }) {
+  const [tpl, setTpl] = useState<GoldTemplate | null>(null);
+  useEffect(() => { fetch("/data/kaz_gold_template.json").then((r) => r.json()).then(setTpl).catch(() => setTpl(null)); }, []);
+  const now = useMemo(() => (btc ? placeNow(btc.close, btc.start) : null), [btc]);
+  const width = 560, height = 220, x0 = 2, x1 = 13.2, y0 = -0.1, y1 = 2.0;
+  const X = (x: number) => ((x - x0) / (x1 - x0)) * width, Y = (y: number) => height - ((y - y0) / (y1 - y0)) * height;
+  const line = (xs: Float64Array, close: ArrayLike<number>, base: number) => { const o: string[] = []; for (let i = 0; i < xs.length; i++) if (!Number.isNaN(xs[i])) o.push(`${X(xs[i]).toFixed(1)},${Y(Math.log(close[i] / base)).toFixed(1)}`); return o.join(" "); };
+  const gold = tpl ? { xs: warp(tpl.close.length, Object.entries(tpl.pins.gold).map(([k, v]) => ({ label: +k, i: monthIndex(tpl.start, v) }))), base: tpl.close[monthIndex(tpl.start, tpl.pins.gold["2"])] } : null;
+  const day = (d: string) => (btc ? Math.round((Date.parse(d) - Date.parse(btc.start)) / 86_400_000) : -1);
+  const b18 = btc && tpl && day(tpl.pins.btc2018["2"]) >= 0 ? { xs: warp(btc.close.length, Object.entries(tpl.pins.btc2018).map(([k, v]) => ({ label: +k, i: day(v) }))), base: btc.close[day(tpl.pins.btc2018["2"])] } : null;
+  const cur = btc && now ? { xs: warp(btc.close.length, now.pins.map((p) => ({ label: p.label, i: p.i }))), base: now.pins[0].price } : null;
+  const R = KAZ.research;
+  return (
+    <div>
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto">
+        {[0, 0.5, 1, 1.5, 2].map((v) => <g key={v}><line x1={0} x2={width} y1={Y(v)} y2={Y(v)} stroke="currentColor" className="text-line" opacity={0.6} /><text x={2} y={Y(v) - 2} fontSize={9} className="fill-mute">{Math.exp(v).toFixed(1)}x</text></g>)}
+        {Array.from({ length: 12 }, (_, k) => k + 2).map((k) => <text key={k} x={X(k)} y={height - 2} fontSize={9} textAnchor="middle" className="fill-mute">{k}</text>)}
+        <line x1={X(12)} x2={X(12)} y1={0} y2={height} stroke="currentColor" className="text-warn" strokeDasharray="3 3" opacity={0.6} />
+        {gold && tpl && <polyline fill="none" stroke="currentColor" strokeWidth={1.3} className="text-info" points={line(gold.xs, tpl.close, gold.base)} />}
+        {b18 && btc && <polyline fill="none" stroke="currentColor" strokeWidth={1.1} className="text-dim" points={line(b18.xs, btc.close, b18.base)} />}
+        {cur && btc && <polyline fill="none" stroke="currentColor" strokeWidth={2.4} className="text-model" points={line(cur.xs, btc.close, cur.base)} />}
+        {cur && now && now.pins.map((p) => <text key={p.label} x={X(p.label)} y={Y(Math.log(p.price / cur.base)) + (p.label % 2 ? -4 : 11)} fontSize={9} textAnchor="middle" className="fill-model">{p.label}</text>)}
+      </svg>
+      <div className="flex flex-wrap gap-3 text-[10px] text-dim mt-1">
+        <span className="text-info">gold Aug-1976 to Jul-1999, labels 2 to 13</span>
+        <span>BTC Sep-2017 to Dec-2018 (the realisation)</span>
+        <span className="text-model">BTC Nov-2022 low (2), Oct-2025 top (3), then each 20% pivot</span>
+        <span className="text-warn">dashed: the call, 14 Nov 2018</span>
+      </div>
+      {now && (
+        <div className="mt-2 text-[11px] space-y-1">
+          <div>
+            <span className="text-dim">Today on the template: </span>
+            <Badge tone="model">label {now.atLabel}</Badge>
+            <span className="text-dim"> {pct(now.fromTop)} from the top after {now.daysFromTop} days; legs since the top {now.legs.slice(1).map((l) => pct(l)).join(", ")}.</span>
+          </div>
+          {now.templateNext ? (
+            <div><span className="text-dim">The template&apos;s next leg, {now.atLabel} to {now.atLabel + 1}: </span><span className={now.templateNext.gold >= 0 ? "text-bull" : "text-bear"}>gold {pct(now.templateNext.gold)}</span><span className="text-dim">, </span><span className={now.templateNext.btc2018 >= 0 ? "text-bull" : "text-bear"}>BTC 2018 {pct(now.templateNext.btc2018)}</span>{now.atLabel < 12 && <span className="text-dim">; after that the template runs {Array.from({ length: 13 - now.atLabel - 1 }, (_, k) => pct(KAZ.legs[now.atLabel + 2 + k][0])).join(", ")} to its final low at 13.</span>}</div>
+          ) : <div className="text-dim">Past label 13: the template has no next leg. After its 13 gold did {R.after13.gold} and BTC {R.after13.btc}.</div>}
+          <div className="text-dim">Amplitude check: gold&apos;s deepest drawdown from its 1980 top was {pct(R.goldMaxDd)}; the 2018 realisation first reached today&apos;s drawdown on {R.btc2018AtSameDd}. The current bear is already past the template in depth, so the ordinal read (a big bounce, then a lower low later) rests on the order of pivots alone.</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function FractalsView() {
   const f = useFractals();
   const focus = useAtlas((s) => s.focusCoin);
   useEffect(() => { f.start(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (focus && f.series[focus] && focus !== f.coin) f.setCoin(focus); }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
   const R = FRACTAL.research;
+  const R2 = KAZ.research;
   const r = f.result;
   const q = f.series[f.coin];
   const qsd = useMemo(() => {
@@ -170,6 +223,9 @@ export function FractalsView() {
               </tbody>
             </table>
           </div>
+        </Card>
+        <Card title="The Kazonomics gold fractal: the one that played out" subtitle={`Gold's 1976-99 cycle labelled at its turning points, laid over BTC 2017-18 and published on ${R2.call.date} at $${R2.call.price.toLocaleString()} with "13?" as the next label. Leg returns correlate ${R2.legR} across the ten legs known at the call (${R2.sameSign} legs the same sign); the shape ranks ${R2.shapeRank} of ${R2.windows.toLocaleString()} gold and index windows. The implied 13 was $${R2.call.implied.toLocaleString()}; BTC made $${R2.call.low.toLocaleString()} ${R2.call.days} days later. It is an ordinal template (the order and size of turning points; the time ratio per leg varies six-fold), both sets of pins were placed by eye for the known legs, and it is one prediction: ${R2.blindAtCall} over the same horizon, so the edge was in the reading, not in shape matching. Below, the current cycle on the same clock.`}>
+          <KazGoldCard btc={f.series.BTC} />
         </Card>
         <Card title="BTC bears from their tops, on the same clock" subtitle="The overlay everyone draws, without stretching time: percent from the cycle top by days since it. The 2022 fractal says opposite things depending on where today is pinned: top-to-bottom it is finished and +43% followed; by best shape fit the current decline covers only the first 200 days of 2022 at half speed, and the template's remaining leg is another −46%.">
           {f.series.BTC ? <CycleClock close={f.series.BTC.close} start={f.series.BTC.start} /> : <div className="text-[11px] text-mute">Loading BTC history…</div>}
