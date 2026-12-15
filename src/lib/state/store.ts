@@ -7,7 +7,7 @@ import type { Bar } from "../engine/bars";
 import type { DvolResult } from "../engine/dvol";
 import type { VixResult } from "../engine/eventstudy";
 
-export type View = "command" | "liquidity" | "flow" | "radar" | "technicals" | "harvest" | "conviction" | "options" | "tradelab" | "analyst" | "macro" | "xasset" | "watchlist" | "turns" | "scalp" | "fractals" | "terminal" | "theses" | "telegram" | "journal" | "system";
+export type View = "command" | "liquidity" | "flow" | "radar" | "technicals" | "harvest" | "conviction" | "options" | "tradelab" | "analyst" | "macro" | "xasset" | "watchlist" | "turns" | "scalp" | "fractals" | "unlocks" | "terminal" | "theses" | "telegram" | "journal" | "system";
 
 /** An order prefilled in the embedded terminal: coin, side, leverage, margin in USD; limitPx stages a resting limit order at that price. */
 export interface TerminalParams { coin: string; dir?: "LONG" | "SHORT"; lev?: number; margin?: number; limitPx?: number }
