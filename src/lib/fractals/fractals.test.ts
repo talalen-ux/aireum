@@ -73,6 +73,7 @@ describe("helpers", () => {
   });
   it("keeps the research base rates the view quotes", () => {
     for (const W of [90, 180, 365]) { expect(FRACTAL.research.playedOut[W]).toBeLessThan(0.25); expect(Math.abs(FRACTAL.research.sameSign[W] - 0.5)).toBeLessThan(0.1); }
-    expect(FRACTAL.research.walkForward.bestT).toBeLessThan(FRACTAL.research.walkForward.bar);
+    expect(FRACTAL.research.walkForward.hitHi).toBeLessThan(0.6);
+    expect(Math.max(...FRACTAL.research.walkForward.neighbourT)).toBeLessThan(FRACTAL.research.walkForward.bar);
   });
 });
