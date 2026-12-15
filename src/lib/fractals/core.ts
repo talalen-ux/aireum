@@ -7,7 +7,7 @@
  * What the research found (reports/Fractals.md, 2026-12-15): on BTC's full daily history a window matched at
  * r >= 0.9 continued like its analogue (forward-path correlation >= 0.6, same sign) 13-19% of the time, and the
  * direction after a match was right 46-56% of the time; walking forward with the K closest analogues as the
- * forecast, hit rates were 45-53% with t-stats under 2 for every configuration but one (the 60-day window at t 2.9,
+ * forecast, hit rates were 35-55% with t-stats under 2 for every configuration but one (the 60-day window at t 2.9,
  * whose neighbours at 45 and 75 days sit at t 0.6 and -0.2), and tighter matches did not play out more often. Fractals are a story about the past, not a forecast. The scanner shows them with that
  * label.
  */
@@ -25,11 +25,11 @@ export const FRACTAL = {
     /** Same pairs: share whose forward moves had the same sign. */
     sameSign: { 90: 0.554, 180: 0.456, 365: 0.559 } as Record<number, number>,
     /**
-     * Walk-forward, K closest analogues as the forecast, BTC 2014..2026, about 40 configurations: the hit-rate
-     * range of all but one, and the one that crossed the bar (60-day window, every market, time-stretched: hit
+     * Walk-forward, K closest analogues as the forecast, BTC 2014..2026 and nine other coins 2019..2026, 43
+     * configurations: the hit-rate range of all but one, and the one that crossed the bar (60-day window, every market, time-stretched: hit
      * 0.57, t 2.9 with 10 analogues), whose neighbouring window lengths of 45 and 75 days sit at t 0.6 and -0.2.
      */
-    walkForward: { hitLo: 0.45, hitHi: 0.53, bestT: 2.9, bestW: 60, neighbourT: [0.6, -0.2] as [number, number], bar: 2.24 },
+    walkForward: { hitLo: 0.35, hitHi: 0.55, bestT: 2.9, bestW: 60, neighbourT: [0.6, -0.2] as [number, number], bar: 2.24 },
   },
 };
 
