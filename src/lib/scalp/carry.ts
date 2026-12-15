@@ -1,15 +1,23 @@
 /**
- * Funding carry: the one rule of the edge hunt that passed its holdout (reports/Edge hunt — round 4.md,
- * section 3 and the side split in round 5). At every hour, take the trailing 72-hour mean of Hyperliquid's
- * hourly funding on a coin, annualised. When it exceeds 50% a year, short one unit of the perp and buy one
- * unit of the same coin as spot; unwind when the mean drops under 10%. Funding is collected by the short
- * while the spot leg removes the direction. On the 530-day holdout (2025-07-01..2026-12-13) the short-perp
- * side alone made +17.8 bps per $1 of gross notional per active week, t 8.7, worst week -18 bps, over 48
- * coins hedged at the oracle (a CEX spot composite) with a 10 bps spot fee. The catch: Hyperliquid itself
- * has liquid spot for only a handful of these coins, and that HL-only version (A1) failed its holdout
- * (t 1.05) because it rarely triggers. So the card shows the signal, the hedge venue each coin needs, and
- * a fixed-unit paper book marked at the oracle, and sends the perp leg to the terminal. The reverse side
- * (long perp when funding is deeply negative) needs a spot borrow and was one coin in the holdout: not run.
+ * Funding carry: the one rule of the edge hunt that passed its holdout on paper, and what re-costing it
+ * for a real account left of it (reports/Edge hunt — round 4.md and round 5.md). At every hour, take the
+ * trailing 72-hour mean of Hyperliquid's hourly funding on a coin, annualised. When it exceeds 50% a year,
+ * short one unit of the perp and buy one unit of the same coin as spot; unwind when the mean drops under
+ * 10%. Funding is collected by the short while the spot leg removes the direction.
+ *
+ * Round 4, holdout 2025-07-01..2026-12-13, short side, 48 coins hedged at the oracle with a 10 bps fee:
+ * +17.8 bps per $1 gross per active week, t 8.7. Round 5 reproduced that number exactly and then re-costed
+ * it: the 48 coins were today's survivors (28 perps delisted inside the holdout, 133 other hedgeable perps
+ * left out), the cost line dropped a lone short's fees, and the oracle hedge booked a crash-week gain that
+ * real Binance spot did not (2025-10-12: oracle +90 vs real -13 bps). With the hedge venue chosen as it was
+ * listed at entry (Binance/OKX 10 bps, Kraken/Coinbase 40 bps) the book made +12.4 bps per active week,
+ * t 4.75, 74% of it XMR on Kraken; with a $0.5M/4h liquidity floor +11.0, t 2.6; on a point-in-time
+ * universe with any floor t 0.9-2.4 and a negative middle third. On capital reserved for the positions the
+ * rule actually holds, that is 1-3% a year, and 13 of 64 episodes saw the perp +33% against the short.
+ * Verdict: paper only. The HL-spot-only version (A1) failed its holdout (t 1.05) because it rarely triggers.
+ * So the card shows the signal, the hedge venue each coin needs, and a fixed-unit paper book marked at the
+ * oracle, with the round-5 guardrails (position cap, hard stop), and sends the perp leg to the terminal.
+ * The reverse side (long perp when funding is deeply negative) needs a spot borrow: not run.
  */
 import { slippageBps } from "./flush";
 
@@ -24,12 +32,22 @@ export const CARRY = {
   minSpotVolUsd: 2e6,
   /** Perps thinner than this are not scanned. */
   minPerpVolUsd: 5e6,
+  /** Round-5 guardrails for the paper book: at most this many positions open, first come. */
+  maxPositions: 8,
+  /** Hard stop: close both legs when the perp mark is this far above the short's entry (not in the backtest). */
+  stopMove: 0.25,
   holdout: {
     window: "2025-07-01..2026-12-13",
-    /** Short perp + long spot at the oracle, 48 coins (CEX spot hedge). */
-    cex: { bpsWeek: 17.8, t: 8.7, worstWeek: -18.3, activeWeeks: 52, weeks: 76, coinsPositive: "36 of 48", verdict: "PASS" as const },
+    /** Round 4 as frozen: short perp + long spot at the oracle, 48 coins, Binance fee everywhere, no venue check. */
+    cex: { bpsWeek: 17.8, t: 8.7, worstWeek: -18.3, activeWeeks: 52, weeks: 76, coinsPositive: "36 of 48", verdict: "PASS on paper" as const },
+    /** Round 5: hedge on the cheapest of Binance/OKX/Kraken/Coinbase listed at entry, corrected cost booking. */
+    pit: { bpsWeek: 12.4, t: 4.75, worstWeek: -32.5, activeWeeks: 52, weeks: 76, xmrShare: 0.74, pctYrReserved: 2.2, verdict: "PAPER ONLY" as const },
+    /** Round 5: same, skipping coins whose trailing-7-day median HL perp volume is under $0.5M per 4h. */
+    liq: { bpsWeek: 11.0, t: 2.6, activeWeeks: 45 },
     /** Same rule hedged with Hyperliquid's own spot pairs (HYPE, PURR, Unit tokens). */
     hl: { bpsWeek: 10.7, t: 1.05, worstWeek: -245, activeWeeks: 30, weeks: 76, verdict: "FAILED" as const },
+    /** Episodes in which the perp traded 33% or more above the short's entry, of 64. */
+    squeezes: "13 of 64",
     bar: 2.24,
   },
 };

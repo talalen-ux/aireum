@@ -75,8 +75,13 @@ describe("paper position", () => {
     expect(t.totalBps).toBeCloseTo(a.netBps! + b.netBps!, 6);
   });
   it("keeps the holdout figures the card quotes", () => {
-    expect(CARRY.holdout.cex.verdict).toBe("PASS");
+    expect(CARRY.holdout.cex.verdict).toBe("PASS on paper");
     expect(CARRY.holdout.cex.t).toBeGreaterThan(CARRY.holdout.bar);
+    expect(CARRY.holdout.pit.verdict).toBe("PAPER ONLY");
+    expect(CARRY.holdout.pit.bpsWeek).toBeLessThan(CARRY.holdout.cex.bpsWeek); // re-costing only ever took from it
+    expect(CARRY.holdout.liq.t).toBeGreaterThan(CARRY.holdout.bar);
     expect(CARRY.holdout.hl.verdict).toBe("FAILED");
+    expect(CARRY.maxPositions).toBeGreaterThan(0);
+    expect(CARRY.stopMove).toBeGreaterThan(0);
   });
 });

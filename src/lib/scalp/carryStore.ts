@@ -163,12 +163,15 @@ export const useCarry = create<State>((set, get) => {
       const c = ctx[d.coin];
       if (!c) continue;
       if (d.action === "open" && !positions.some((p) => p.coin === d.coin && p.closedT === undefined)) {
+        if (positions.filter((p) => p.closedT === undefined).length >= CARRY.maxPositions) continue; // round-5 cap, first come
         const hedge = hedgeFor(d.coin);
         positions = [...positions, openPosition(d.coin, hedge, hourEnd, c.mark, spotPx(d.coin, hedge), d.signal)].slice(-MAX_POSITIONS);
       } else if (d.action === "close") {
         positions = positions.map((p) => (p.coin === d.coin && p.closedT === undefined ? closePosition(p, hourEnd, c.mark, spotPx(d.coin, p.hedge)) : p));
       }
     }
+    // hard stop: a short squeezed this far is closed now, not at the next signal (round-5 guardrail)
+    positions = positions.map((p) => (p.closedT === undefined && ctx[p.coin] && ctx[p.coin].mark >= p.perpEntry * (1 + CARRY.stopMove) ? closePosition(p, hourEnd, ctx[p.coin].mark, spotPx(p.coin, p.hedge)) : p));
     // decide next hour's actions
     const open = new Set(positions.filter((p) => p.closedT === undefined).map((p) => p.coin));
     for (const coin of scanned()) {

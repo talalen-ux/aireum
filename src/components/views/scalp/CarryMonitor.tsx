@@ -25,7 +25,7 @@ const stateLabel = (r: CarryRow) => {
 };
 
 /**
- * Live signal for the funding carry, the one rule that passed its holdout, with the paper book that
+ * Live signal for the funding carry, the one rule that passed a holdout on paper, with the paper book that
  * marks what the terminal's perp leg plus a spot leg would have made. The hedge venue is the whole
  * question: Hyperliquid spot covers a handful of coins, everything else needs spot on another exchange.
  */
@@ -55,8 +55,8 @@ export function CarryMonitor({ now }: { now: number }) {
 
   return (
     <Card
-      title="Funding carry: live signal (holdout PASS, needs a spot leg)"
-      subtitle={`The one rule of four swarms that passed its holdout. Each hour, average Hyperliquid's hourly funding over the last 72 hours; above ${pct(CARRY.enterAnn)} a year, short the perp and buy the same amount of the coin as spot; unwind under ${pct(CARRY.exitAnn)}. Short side, 48 coins, spot hedged at the oracle with a 10 bps fee, ${H.window}: ${bps(H.cex.bpsWeek, 1)} bps per $1 gross per active week, t ${H.cex.t} against a bar of ${H.bar}, worst week ${bps(H.cex.worstWeek, 1)}, in a position ${H.cex.activeWeeks} of ${H.cex.weeks} weeks, ${H.cex.coinsPositive} coins positive. That is roughly 6% a year on gross, 9% on the capital it ties up: a yield, not a punt. The hedge is the catch: Hyperliquid spot is liquid for a few coins only, and the HL-spot-only version ${H.hl.verdict} (t ${H.hl.t}, ${H.hl.activeWeeks} active weeks, one flash crash cost ${H.hl.worstWeek} bps). The paper book below holds one fixed unit per leg, credits every funding print, marks the spot leg at Hyperliquid's own spot when it has $2M+/day and at the oracle otherwise, and charges taker on both legs. The perp leg goes to the terminal; the spot leg is yours to place on an exchange that lists the coin. Coins with deeply negative funding would be the mirror trade; it needs a spot borrow and was one coin in the holdout, so it is listed, not run.`}
+      title="Funding carry: live signal (passed its holdout on paper, re-costed to 1–3% a year: paper only)"
+      subtitle={`The one rule of five swarms that passed a holdout. Each hour, average Hyperliquid's hourly funding over the last 72 hours; above ${pct(CARRY.enterAnn)} a year, short the perp and buy the same amount of the coin as spot; unwind under ${pct(CARRY.exitAnn)}. As frozen in round 4 (short side, 48 coins, spot at the oracle, 10 bps fee, ${H.window}) it made ${bps(H.cex.bpsWeek, 1)} bps per $1 gross per active week, t ${H.cex.t} against a bar of ${H.bar}. Round 5 reproduced that exactly and re-costed it for a real account: the 48 coins were today's survivors, the cost line dropped a lone short's fees, and the oracle hedge booked a crash-week gain real spot never paid. Hedged on whichever of Binance, OKX, Kraken or Coinbase listed the coin at entry: ${bps(H.pit.bpsWeek, 1)} bps per active week, t ${H.pit.t}, worst week ${bps(H.pit.worstWeek, 1)}, ${Math.round(H.pit.xmrShare * 100)}% of it XMR on Kraken; with a liquidity floor ${bps(H.liq.bpsWeek, 1)}, t ${H.liq.t}. On the capital the positions actually reserve that is about ${H.pit.pctYrReserved}% a year, and the perp ran 33%+ against the short in ${H.squeezes} episodes. The HL-spot-only version ${H.hl.verdict} (t ${H.hl.t}). So: a small yield that needs a second exchange, not an edge to size. The paper book below holds one fixed unit per leg, credits every funding print, marks the spot leg at Hyperliquid's own spot when it has $2M+/day and at the oracle otherwise, charges taker on both legs, caps the book at ${CARRY.maxPositions} positions and closes a short the perp has run ${pct(CARRY.stopMove)} against. The perp leg goes to the terminal; the spot leg is yours to place on an exchange that lists the coin. Coins with deeply negative funding would be the mirror trade; it needs a spot borrow, so it is listed, not run.`}
       right={<span className="text-[11px] text-dim tnum">{c.refreshedAt ? `funding refreshed ${new Date(c.refreshedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "loading funding history…"}{c.error ? ` · ${c.error}` : ""}</span>}
     >
       <div className="flex flex-wrap items-center gap-2 text-[11px] text-dim">
@@ -101,7 +101,7 @@ export function CarryMonitor({ now }: { now: number }) {
                 <span className="text-dim">of which</span><span>funding {bps(tally.fundingBps, 0)} · basis {bps(tally.basisBps, 0)} · costs −{tally.costBps.toFixed(0)}</span>
               </div>
             ) : <div className="text-mute">No position yet. The rule was in a position {H.cex.activeWeeks} of {H.cex.weeks} holdout weeks with about 4 coins open at a time; when funding across the board is negative, as it is in sell-offs, nothing qualifies.</div>}
-            <div className="mt-1 text-mute">Holdout for comparison: {bps(H.cex.bpsWeek, 1)} bps per active week, t {H.cex.t}, {H.cex.verdict} ({H.window}). The live book is the same rule on prices Hyperliquid actually printed.</div>
+            <div className="mt-1 text-mute">For comparison ({H.window}): {bps(H.cex.bpsWeek, 1)} bps per active week as frozen, {bps(H.pit.bpsWeek, 1)} with the hedge venue chosen at entry, {bps(H.liq.bpsWeek, 1)} with a liquidity floor ({H.pit.verdict}). The live book is the same rule on prices Hyperliquid actually printed.</div>
           </div>
           <div className="max-h-56 overflow-y-auto rounded border border-line">
             <table className="w-full text-[11px] tnum">
