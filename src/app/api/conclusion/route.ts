@@ -4,20 +4,20 @@ export const runtime = "nodejs";
 
 /**
  * The market conclusion for one coin: daily trend (Hyperliquid candles), funding (Hyperliquid) and
- * futures open interest summed over Hyperliquid, OKX and Binance where each answers. The 24h and
+ * futures open interest summed over Hyperliquid, OKX and Binance where each answers, fetched fresh on every call (a cached copy would show a stale price after a quiet spell). The 24h and
  * since-the-turn OI changes use only the venues that publish OI history (OKX, Binance); Hyperliquid
- * has no OI history, so it counts in the level but not in the changes. Cached for five minutes.
+ * has no OI history, so it counts in the level but not in the changes.
  */
 const HL = "https://api.hyperliquid.xyz/info";
 const DAY = 86_400_000;
 
 async function hl<T>(body: unknown): Promise<T> {
-  const r = await fetch(HL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), next: { revalidate: 300 } });
+  const r = await fetch(HL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });
   if (!r.ok) throw new Error(`Hyperliquid HTTP ${r.status}`);
   return (await r.json()) as T;
 }
 async function get<T>(url: string): Promise<T> {
-  const r = await fetch(url, { next: { revalidate: 300 }, signal: AbortSignal.timeout(8000) });
+  const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return (await r.json()) as T;
 }
